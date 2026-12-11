@@ -21,7 +21,7 @@ public static class MauiProgram
         {
             config.SnackbarConfiguration.PositionClass = Defaults.Classes.Position.TopCenter;
             config.SnackbarConfiguration.PreventDuplicates = false;
-            config.SnackbarConfiguration.VisibleStateDuration = 3000;
+            config.SnackbarConfiguration.VisibleStateDuration = 1500;
         });
 
         builder

@@ -89,7 +89,7 @@ public partial class GlucoseRecordEdit
             {
                 options.Action = "실행취소";
                 options.ActionColor = MudBlazor.Color.Primary;
-                options.VisibleStateDuration = 5000;
+                options.VisibleStateDuration = 1500;
                 options.RequireInteraction = false;
                 options.OnClick = _ => RestoreAsync(deleted);
             });

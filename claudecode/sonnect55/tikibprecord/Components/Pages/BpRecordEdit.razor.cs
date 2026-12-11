@@ -87,7 +87,7 @@ public partial class BpRecordEdit
             {
                 options.Action = "실행취소";
                 options.ActionColor = MudBlazor.Color.Primary;
-                options.VisibleStateDuration = 5000;
+                options.VisibleStateDuration = 1500;
                 options.RequireInteraction = false; // MudBlazor 9: Action이 있으면 기본값이 "닫을 때까지 유지"
                 options.OnClick = _ => RestoreAsync(deleted);
             });
