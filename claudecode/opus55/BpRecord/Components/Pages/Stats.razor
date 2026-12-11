@@ -4,10 +4,7 @@
 @inject IGlucoseRepository GlucoseRepo
 @inject UiState Ui
 
-<div class="row-between">
-    <h1 class="page-title">통계</h1>
-    <a class="btn-line primary" style="display:inline-flex;align-items:center;text-decoration:none" href="report">진료용 보기</a>
-</div>
+<h1 class="page-title">통계</h1>
 
 <div class="segmented">
     <button type="button" class="@(_glucose ? "" : "on")" @onclick="() => Switch(false)">혈압</button>

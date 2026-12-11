@@ -9,6 +9,6 @@ public partial class App : Application
 
     protected override Window CreateWindow(IActivationState? activationState)
     {
-        return new Window(new MainPage()) { Title = "혈압수첩" };
+        return new Window(new MainPage()) { Title = "TIKI 혈압수첩" };
     }
 }

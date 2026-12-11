@@ -1,14 +1,15 @@
-@page "/report"
+﻿@page "/report"
 @* R2 진료용 보기: 병원에서 화면을 그대로 보여주거나 CSV 로 저장 *@
 @inject IBpRepository BpRepo
 @inject IGlucoseRepository GlucoseRepo
 @inject IPlatformBridge Platform
 @inject ToastService Toasts
 @inject UiState Ui
+@inject IJSRuntime JS
 
 <div class="row-between">
     <h1 class="page-title">진료용 보기</h1>
-    <a href="stats" class="btn-line" style="display:inline-flex;align-items:center;text-decoration:none">닫기</a>
+    <button type="button" class="btn-line" @onclick="GoBackAsync">닫기</button>
 </div>
 
 <div class="chips" style="margin-bottom:.8rem">
@@ -127,4 +128,7 @@
         }
         catch (Exception ex) { Ui.Report(ex); }
     }
+
+    /// <summary>햄버거 메뉴 등 어느 화면에서 열었든 이전 화면으로 돌아간다.</summary>
+    private async Task GoBackAsync() => await JS.InvokeVoidAsync("history.back");
 }

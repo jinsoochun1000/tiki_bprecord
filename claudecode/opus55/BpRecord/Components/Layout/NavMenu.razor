@@ -1,0 +1,35 @@
+﻿@* 카드 셀 햄버거 메뉴 드로어 (rules_uiux §4.1) *@
+
+<div class="nav-backdrop @(IsOpen ? "open" : "")" @onclick="CloseAsync" aria-hidden="true"></div>
+
+<nav id="nav-drawer" class="nav-drawer @(IsOpen ? "open" : "")" aria-label="주 메뉴" aria-hidden="@(IsOpen ? "false" : "true")" inert="@(!IsOpen)">
+    <div class="nav-drawer-header">
+        <div class="app-title-block">
+            <span class="app-title">TIKI 혈압수첩</span>
+            <span class="app-subtitle">tiki bprecord</span>
+        </div>
+        <button type="button" class="icon-button" aria-label="메뉴 닫기" @onclick="CloseAsync">
+            <MatIcon Icon="@Icons.Material.Filled.Close" />
+        </button>
+    </div>
+
+    <div class="nav-group-section">
+        <div class="nav-group-header">
+            <span class="nav-group-bar"></span>
+            <span class="nav-group-label">건강 기록</span>
+        </div>
+
+        <div class="nav-group-items">
+            @foreach (var item in Items)
+            {
+                <NavLink href="@item.Href" Match="@item.Match" class="native-cell-button" @onclick="CloseAsync">
+                    <span class="nav-cell-left">
+                        <MatIcon Icon="@item.Icon" Class="nav-cell-icon" />
+                        <span class="nav-cell-title">@item.Title</span>
+                    </span>
+                    <MatIcon Icon="@Icons.Material.Filled.ChevronRight" Class="nav-cell-chevron" />
+                </NavLink>
+            }
+        </div>
+    </div>
+</nav>

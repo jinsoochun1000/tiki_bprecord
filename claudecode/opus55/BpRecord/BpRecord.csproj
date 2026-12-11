@@ -15,7 +15,7 @@
         <MauiXamlInflator>SourceGen</MauiXamlInflator>
 
         <!-- Display name -->
-        <ApplicationTitle>혈압수첩</ApplicationTitle>
+        <ApplicationTitle>TIKI 혈압수첩</ApplicationTitle>
 
         <!-- App Identifier -->
         <ApplicationId>com.bprecord.app</ApplicationId>
