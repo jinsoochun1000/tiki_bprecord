@@ -1,0 +1,358 @@
+﻿@page "/"
+@* 입력 화면 = 첫 화면 (Rules §5). 목표: 숫자 입력 + 저장 1탭 *@
+@inject IBpRepository BpRepo
+@inject IGlucoseRepository GlucoseRepo
+@inject ISettingsRepository Settings
+@inject ToastService Toasts
+@inject UiState Ui
+
+<BackupBanner />
+
+<div class="segmented" role="tablist">
+    <button type="button" class="@(_mode == Mode.Bp ? "on" : "")" @onclick="() => SwitchMode(Mode.Bp)">혈압</button>
+    <button type="button" class="@(_mode == Mode.Glucose ? "on" : "")" @onclick="() => SwitchMode(Mode.Glucose)">혈당</button>
+</div>
+
+@* ---------------------------------------------------- 측정일시 *@
+<div class="time-row">
+    <span class="when">@WhenText</span>
+    <button type="button" class="chip @(_timeAuto ? "on" : "")" @onclick="() => SetOffset(0)">지금</button>
+    <button type="button" class="chip" @onclick="() => SetOffset(10)">10분 전</button>
+    <button type="button" class="chip" @onclick="() => SetOffset(30)">30분 전</button>
+    <button type="button" class="chip" @onclick="() => _showPicker = !_showPicker">변경</button>
+</div>
+@if (_showPicker)
+{
+    <input type="datetime-local" class="form-input" style="margin-bottom:.5rem"
+           value="@_measuredAt.ToString("yyyy-MM-ddTHH:mm")" max="@DateTime.Now.ToString("yyyy-MM-ddTHH:mm")"
+           @onchange="OnPickTime" aria-label="측정일시 직접 선택" />
+}
+
+@if (_mode == Mode.Bp)
+{
+    @* ---------------------------------------------------- 혈압 칸 *@
+    <div class="entry-fields">
+        @foreach (var f in Enum.GetValues<BpField>())
+        {
+            var field = f;
+            var value = _bp[field];
+            <button type="button" class="entry-field @(_bp.Active == field ? "active" : "") @(_bp.ErrorFor(field) is null ? "" : "invalid")"
+                    @onclick="() => _bp.Select(field)" aria-label="@FieldLabel(field)">
+                <span class="lbl">@FieldLabel(field)</span>
+                @if (value.Length > 0)
+                {
+                    <span class="val">@value</span>
+                }
+                else
+                {
+                    <span class="val ph">@(Placeholder(field) ?? "–")</span>
+                }
+                <span class="unit">@(field == BpField.Pulse ? "회/분 (선택)" : "mmHg")</span>
+            </button>
+        }
+    </div>
+    <div class="field-error">@(_bp.ErrorFor(BpField.Systolic) ?? _bp.ErrorFor(BpField.Diastolic) ?? _bp.ErrorFor(BpField.Pulse))</div>
+
+    <NumPad OnDigit="d => _bp.PressDigit(d)" OnBackspace="() => _bp.Backspace()"
+            OnSave="SaveBpAsync" SaveEnabled="@(_bp.CanSave && !_saving)" />
+
+    @* ---------------------------------------------------- 선택 항목 (기본 접힘) *@
+    <button type="button" class="optional-toggle" @onclick="() => _showOptional = !_showOptional" aria-expanded="@_showOptional">
+        @(_showOptional ? "▾" : "▸") 팔 · 태그 · 메모 (선택)
+        @if (!_showOptional && OptionalSummary is { } sum)
+        {
+            <span class="muted"> — @sum</span>
+        }
+    </button>
+    @if (_showOptional)
+    {
+        <div class="optional-box card-box">
+            <span class="form-label">측정 팔</span>
+            <div class="chips">
+                <button type="button" class="chip @(_arm == Arms.Left ? "on" : "")" @onclick="() => _arm = _arm == Arms.Left ? null : Arms.Left">왼팔</button>
+                <button type="button" class="chip @(_arm == Arms.Right ? "on" : "")" @onclick="() => _arm = _arm == Arms.Right ? null : Arms.Right">오른팔</button>
+            </div>
+            <span class="form-label">태그</span>
+            <div class="chips">
+                @foreach (var tag in TimeTags.All)
+                {
+                    var t = tag;
+                    <button type="button" class="chip @(_tag == t ? "on" : "")" @onclick="() => _tag = _tag == t ? null : t">@t</button>
+                }
+            </div>
+            <label class="form-label" for="memo">메모</label>
+            <textarea id="memo" rows="2" maxlength="@Limits.MemoMaxLength" @bind="_memo"></textarea>
+        </div>
+    }
+}
+else
+{
+    @* ---------------------------------------------------- 혈당 *@
+    <div class="entry-fields single">
+        <div class="entry-field active @(_glucose.Error is null ? "" : "invalid")">
+            <span class="lbl">혈당</span>
+            @if (_glucose.Value.Length > 0)
+            {
+                <span class="val">@_glucose.Value</span>
+            }
+            else
+            {
+                <span class="val ph">@(_lastGlucose?.Glucose.ToString() ?? "–")</span>
+            }
+            <span class="unit">mg/dL</span>
+        </div>
+    </div>
+    <div class="chips" style="margin:.3rem 0 .2rem">
+        @foreach (var code in GlucoseTimings.All)
+        {
+            var c = code;
+            <button type="button" class="chip @(_timing == c ? "on" : "")" @onclick="() => _timing = c">@GlucoseTimings.Label(c)</button>
+        }
+    </div>
+    <div class="field-error">@_glucose.Error</div>
+
+    <NumPad OnDigit="d => _glucose.PressDigit(d)" OnBackspace="() => _glucose.Backspace()"
+            OnSave="SaveGlucoseAsync" SaveEnabled="@(_glucose.CanSave && !_saving)" />
+
+    <button type="button" class="optional-toggle" @onclick="() => _showOptional = !_showOptional" aria-expanded="@_showOptional">
+        @(_showOptional ? "▾" : "▸") 메모 (선택)
+    </button>
+    @if (_showOptional)
+    {
+        <div class="optional-box">
+            <textarea rows="2" maxlength="@Limits.MemoMaxLength" @bind="_memo" aria-label="메모"></textarea>
+        </div>
+    }
+}
+
+@if (_saved is not null)
+{
+    <div class="saved-result" role="status">@((MarkupString)_saved)</div>
+}
+
+<Disclaimer />
+
+<ConfirmDialog Visible="_confirmVisible" Title="값을 다시 확인해 주세요" Message="@_confirmMessage"
+               ConfirmText="그대로 저장" CancelText="다시 입력"
+               OnConfirm="ConfirmSaveAsync" OnCancel="() => _confirmVisible = false" />
+
+@code {
+    private enum Mode { Bp, Glucose }
+
+    private Mode _mode = Mode.Bp;
+    private readonly BpInputModel _bp = new();
+    private readonly GlucoseInputModel _glucose = new();
+    private BpReading? _lastBp;
+    private GlucoseReading? _lastGlucose;
+
+    private bool _timeAuto = true;        // true 면 저장하는 순간의 현재 시각을 쓴다
+    private DateTime _measuredAt = DateTime.Now;
+    private bool _showPicker;
+    private bool _showOptional;
+    private string? _arm;
+    private string? _defaultArm;
+    private string? _tag;
+    private string? _memo;
+    private string _timing = GlucoseTimings.Random;
+
+    private bool _saving;
+    private bool _confirmVisible;
+    private string _confirmMessage = "";
+    private string? _saved;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _lastBp = await BpRepo.GetLatestAsync();
+            _lastGlucose = await GlucoseRepo.GetLatestAsync();
+            _defaultArm = await Settings.GetAsync(SettingKeys.DefaultArm);
+            _arm = _defaultArm;
+            _timing = await Settings.GetAsync(SettingKeys.LastGlucoseTiming) is { } t && GlucoseTimings.IsValid(t)
+                ? t : GuessTiming(DateTime.Now);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private static string GuessTiming(DateTime now) => now.Hour switch
+    {
+        >= 4 and < 9 => GlucoseTimings.Fasting,
+        >= 21 => GlucoseTimings.Bedtime,
+        _ => GlucoseTimings.Random,
+    };
+
+    private void SwitchMode(Mode mode)
+    {
+        _mode = mode;
+        _showOptional = false;
+        _memo = null;
+        _saved = null;
+    }
+
+    private string WhenText
+    {
+        get
+        {
+            var t = _timeAuto ? DateTime.Now : _measuredAt;
+            var day = t.Date == DateTime.Today ? "오늘" : t.Date == DateTime.Today.AddDays(-1) ? "어제" : t.ToString("M월 d일");
+            return $"{day} {t:HH:mm}";
+        }
+    }
+
+    private void SetOffset(int minutes)
+    {
+        _timeAuto = minutes == 0;
+        _measuredAt = DbTime.TruncateToMinute(DateTime.Now.AddMinutes(-minutes));
+        _showPicker = false;
+    }
+
+    private void OnPickTime(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var t))
+        {
+            if (t > DateTime.Now.AddMinutes(1))
+            {
+                Toasts.Error("미래 시각은 선택할 수 없습니다.");
+                return;
+            }
+            _timeAuto = false;
+            _measuredAt = DbTime.TruncateToMinute(t);
+        }
+    }
+
+    private string CurrentMeasuredAt() =>
+        DbTime.ToDb(_timeAuto ? DbTime.TruncateToMinute(DateTime.Now) : _measuredAt);
+
+    private static string FieldLabel(BpField f) => f switch
+    {
+        BpField.Systolic => "수축기",
+        BpField.Diastolic => "이완기",
+        _ => "심박수",
+    };
+
+    /// <summary>빈 칸에 직전 기록 값을 회색으로 (참고용, 자동 입력 아님)</summary>
+    private string? Placeholder(BpField f) => _lastBp is null ? null : f switch
+    {
+        BpField.Systolic => _lastBp.Systolic.ToString(),
+        BpField.Diastolic => _lastBp.Diastolic.ToString(),
+        _ => _lastBp.Pulse?.ToString(),
+    };
+
+    private string? OptionalSummary =>
+        string.Join(" · ", new[] { Arms.Label(_arm), _tag, string.IsNullOrWhiteSpace(_memo) ? null : "메모" }.Where(x => x is not null)) is { Length: > 0 } s ? s : null;
+
+    // ------------------------------------------------------------ 저장
+
+    private async Task SaveBpAsync()
+    {
+        if (!_bp.CanSave) return;
+        if (_bp.NeedsConfirmation)
+        {
+            _confirmMessage = $"수축기 {_bp.Systolic} / 이완기 {_bp.Diastolic}" + (_bp.Pulse.Length > 0 ? $" / 심박수 {_bp.Pulse}" : "") +
+                              "\n평소보다 매우 높거나 낮은 값입니다. 맞게 입력했나요?";
+            _confirmVisible = true;
+            return;
+        }
+        await DoSaveBpAsync();
+    }
+
+    private async Task SaveGlucoseAsync()
+    {
+        if (!_glucose.CanSave) return;
+        if (_glucose.NeedsConfirmation)
+        {
+            _confirmMessage = $"혈당 {_glucose.Value} mg/dL\n평소보다 매우 높거나 낮은 값입니다. 맞게 입력했나요?";
+            _confirmVisible = true;
+            return;
+        }
+        await DoSaveGlucoseAsync();
+    }
+
+    private async Task ConfirmSaveAsync()
+    {
+        _confirmVisible = false;
+        if (_mode == Mode.Bp) await DoSaveBpAsync();
+        else await DoSaveGlucoseAsync();
+    }
+
+    private async Task DoSaveBpAsync()
+    {
+        _saving = true;
+        try
+        {
+            var r = new BpReading
+            {
+                MeasuredAt = CurrentMeasuredAt(),
+                Systolic = _bp.SystolicValue!.Value,
+                Diastolic = _bp.DiastolicValue!.Value,
+                Pulse = _bp.PulseValue,
+                Arm = _arm,
+                TimeTag = _tag,
+                Memo = string.IsNullOrWhiteSpace(_memo) ? null : _memo.Trim(),
+            };
+            await BpRepo.InsertAsync(r);
+            _lastBp = r;
+
+            var stage = BpClassifier.Classify(r.Systolic, r.Diastolic);
+            _saved = $"{r.Systolic}/{r.Diastolic} <span class=\"stage-badge stage-{BpClassifier.CssKey(stage)}\">{BpClassifier.Label(stage)}</span>";
+            ResetAfterSave();
+            Ui.NotifyDataChanged();
+
+            Toasts.Show("저장됨", "실행취소", bp: (r.Systolic, r.Diastolic), action: async () =>
+            {
+                await BpRepo.DeleteAsync(r.Id);
+                _lastBp = await BpRepo.GetLatestAsync();
+                _bp.Load(r.Systolic, r.Diastolic, r.Pulse);
+                _saved = null;
+                Ui.NotifyDataChanged();
+                await InvokeAsync(StateHasChanged);
+            });
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _saving = false; }
+    }
+
+    private async Task DoSaveGlucoseAsync()
+    {
+        _saving = true;
+        try
+        {
+            var g = new GlucoseReading
+            {
+                MeasuredAt = CurrentMeasuredAt(),
+                Glucose = _glucose.GlucoseValue!.Value,
+                Timing = _timing,
+                Memo = string.IsNullOrWhiteSpace(_memo) ? null : _memo.Trim(),
+            };
+            await GlucoseRepo.InsertAsync(g);
+            await Settings.SetAsync(SettingKeys.LastGlucoseTiming, _timing);
+            _lastGlucose = g;
+            _saved = $"혈당 {g.Glucose} mg/dL · {GlucoseTimings.Label(g.Timing)}";
+            ResetAfterSave();
+            Ui.NotifyDataChanged();
+
+            Toasts.Show($"저장됨 · 혈당 {g.Glucose}", "실행취소", async () =>
+            {
+                await GlucoseRepo.DeleteAsync(g.Id);
+                _lastGlucose = await GlucoseRepo.GetLatestAsync();
+                _saved = null;
+                Ui.NotifyDataChanged();
+                await InvokeAsync(StateHasChanged);
+            });
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _saving = false; }
+    }
+
+    private void ResetAfterSave()
+    {
+        _bp.Clear();
+        _glucose.Clear();
+        _memo = null;
+        _tag = null;
+        _arm = _defaultArm;
+        _showOptional = false;
+        _showPicker = false;
+        _timeAuto = true;
+    }
+}

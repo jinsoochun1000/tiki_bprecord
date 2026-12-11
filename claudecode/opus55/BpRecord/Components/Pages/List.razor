@@ -1,0 +1,316 @@
+@page "/list"
+@* 기록 목록 (Rules §8): 날짜별 그룹, 단계 배지, 탭 → 수정/삭제, 기간 필터 *@
+@inject IBpRepository BpRepo
+@inject IGlucoseRepository GlucoseRepo
+@inject ToastService Toasts
+@inject UiState Ui
+
+<h1 class="page-title">기록</h1>
+
+<div class="segmented">
+    <button type="button" class="@(_glucose ? "" : "on")" @onclick="() => SwitchKind(false)">혈압</button>
+    <button type="button" class="@(_glucose ? "on" : "")" @onclick="() => SwitchKind(true)">혈당</button>
+</div>
+
+<div class="chips">
+    @foreach (var (days, label) in Periods)
+    {
+        var d = days;
+        <button type="button" class="chip @(_days == d ? "on" : "")" @onclick="() => SetPeriod(d)">@label</button>
+    }
+</div>
+@if (_days == Custom)
+{
+    <div class="date-range">
+        <input type="date" class="form-input" value="@_from.ToString("yyyy-MM-dd")" @onchange="e => SetCustom(e, true)" aria-label="시작일" />
+        <span>~</span>
+        <input type="date" class="form-input" value="@_to.ToString("yyyy-MM-dd")" @onchange="e => SetCustom(e, false)" aria-label="종료일" />
+    </div>
+}
+
+<p class="muted small-text" style="margin:.6rem 0">@(_glucose ? _gl.Count : _bp.Count)건</p>
+
+@if (!_glucose)
+{
+    @if (_bp.Count == 0)
+    {
+        <p class="empty">기록이 없습니다.</p>
+    }
+    @foreach (var day in _bp.GroupBy(r => r.MeasuredAt[..10]))
+    {
+        <div class="day-group">
+            <div class="day-title">@DayTitle(day.Key)</div>
+            @foreach (var r in day)
+            {
+                var row = r;
+                <button type="button" class="rec-row" @onclick="() => EditBp(row)">
+                    <span class="t">@r.MeasuredAt[11..16]</span>
+                    <span>
+                        <span class="v">@r.Systolic/@r.Diastolic</span>
+                        <span class="sub">@BpSub(r)</span>
+                    </span>
+                    <BpBadge Systolic="r.Systolic" Diastolic="r.Diastolic" />
+                </button>
+            }
+        </div>
+    }
+}
+else
+{
+    @if (_gl.Count == 0)
+    {
+        <p class="empty">기록이 없습니다.</p>
+    }
+    @foreach (var day in _gl.GroupBy(r => r.MeasuredAt[..10]))
+    {
+        <div class="day-group">
+            <div class="day-title">@DayTitle(day.Key)</div>
+            @foreach (var g in day)
+            {
+                var row = g;
+                <button type="button" class="rec-row" @onclick="() => EditGlucose(row)">
+                    <span class="t">@g.MeasuredAt[11..16]</span>
+                    <span>
+                        <span class="v">@g.Glucose <span class="small-text muted">mg/dL</span></span>
+                        @if (!string.IsNullOrEmpty(g.Memo))
+                        {
+                            <span class="sub">@g.Memo</span>
+                        }
+                    </span>
+                    <span class="chip" style="min-height:auto;padding:.1rem .6rem">@GlucoseTimings.Label(g.Timing)</span>
+                </button>
+            }
+        </div>
+    }
+}
+
+@* ---------------------------------------------------- 수정 시트 *@
+@if (_editBp is not null || _editGl is not null)
+{
+    <div class="dialog-backdrop" @onclick="CloseEdit">
+        <div class="dialog" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <h3>기록 수정</h3>
+            <label class="form-label">측정일시</label>
+            <input type="datetime-local" class="form-input" @bind="_editAt" @bind:format="yyyy-MM-ddTHH:mm" />
+
+            @if (_editBp is not null)
+            {
+                <div class="entry-fields" style="margin-top:.6rem">
+                    <label><span class="form-label">수축기</span><input type="number" inputmode="numeric" class="form-input" @bind="_eSys" /></label>
+                    <label><span class="form-label">이완기</span><input type="number" inputmode="numeric" class="form-input" @bind="_eDia" /></label>
+                    <label><span class="form-label">심박수</span><input type="number" inputmode="numeric" class="form-input" @bind="_ePulse" /></label>
+                </div>
+                <span class="form-label">측정 팔</span>
+                <div class="chips">
+                    <button type="button" class="chip @(_editBp.Arm == Arms.Left ? "on" : "")" @onclick="() => _editBp.Arm = _editBp.Arm == Arms.Left ? null : Arms.Left">왼팔</button>
+                    <button type="button" class="chip @(_editBp.Arm == Arms.Right ? "on" : "")" @onclick="() => _editBp.Arm = _editBp.Arm == Arms.Right ? null : Arms.Right">오른팔</button>
+                </div>
+                <span class="form-label">태그</span>
+                <div class="chips">
+                    @foreach (var tag in TimeTags.All)
+                    {
+                        var t = tag;
+                        <button type="button" class="chip @(_editBp.TimeTag == t ? "on" : "")" @onclick="() => _editBp.TimeTag = _editBp.TimeTag == t ? null : t">@t</button>
+                    }
+                </div>
+                <label class="form-label">메모</label>
+                <textarea class="form-input" rows="2" maxlength="@Limits.MemoMaxLength" @bind="_editBp.Memo"></textarea>
+            }
+            else if (_editGl is not null)
+            {
+                <label class="form-label">혈당 (mg/dL)</label>
+                <input type="number" inputmode="numeric" class="form-input" @bind="_eGlu" />
+                <span class="form-label">측정 시점</span>
+                <div class="chips">
+                    @foreach (var code in GlucoseTimings.All)
+                    {
+                        var c = code;
+                        <button type="button" class="chip @(_editGl.Timing == c ? "on" : "")" @onclick="() => _editGl.Timing = c">@GlucoseTimings.Label(c)</button>
+                    }
+                </div>
+                <label class="form-label">메모</label>
+                <textarea class="form-input" rows="2" maxlength="@Limits.MemoMaxLength" @bind="_editGl.Memo"></textarea>
+            }
+
+            <div class="field-error">@_editError</div>
+            <div class="actions">
+                <button type="button" class="btn-big secondary" @onclick="CloseEdit">취소</button>
+                <button type="button" class="btn-big" @onclick="SaveEditAsync">저장</button>
+            </div>
+            <button type="button" class="btn-line danger" style="width:100%;margin-top:.8rem" @onclick="DeleteAsync">이 기록 삭제</button>
+        </div>
+    </div>
+}
+
+@code {
+    private const int Custom = -1;
+    private static readonly (int Days, string Label)[] Periods = [(7, "7일"), (30, "30일"), (90, "90일"), (0, "전체"), (Custom, "직접")];
+
+    private bool _glucose;
+    private int _days = 30;
+    private DateTime _from = DateTime.Today.AddDays(-29);
+    private DateTime _to = DateTime.Today;
+    private List<BpReading> _bp = [];
+    private List<GlucoseReading> _gl = [];
+
+    private BpReading? _editBp;
+    private GlucoseReading? _editGl;
+    private DateTime _editAt;
+    private int? _eSys, _eDia, _ePulse, _eGlu;
+    private string? _editError;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            DateTime? from = _days switch
+            {
+                0 => null,
+                Custom => _from,
+                _ => DateTime.Today.AddDays(-(_days - 1)),
+            };
+            DateTime? to = _days == Custom ? _to.AddDays(1) : null;
+            if (_glucose) _gl = await GlucoseRepo.GetRangeAsync(from, to);
+            else _bp = await BpRepo.GetRangeAsync(from, to);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private Task SwitchKind(bool glucose) { _glucose = glucose; return LoadAsync(); }
+    private Task SetPeriod(int days) { _days = days; return LoadAsync(); }
+
+    private Task SetCustom(ChangeEventArgs e, bool isFrom)
+    {
+        if (!DateTime.TryParse(e.Value?.ToString(), out var d)) return Task.CompletedTask;
+        if (isFrom) _from = d; else _to = d;
+        if (_from > _to) (_from, _to) = (_to, _from);
+        return LoadAsync();
+    }
+
+    private static string DayTitle(string ymd)
+    {
+        var d = DbTime.FromDb(ymd + " 00:00:00");
+        var name = d == DateTime.Today ? "오늘" : d == DateTime.Today.AddDays(-1) ? "어제" : null;
+        return $"{d:yyyy년 M월 d일} ({"일월화수목금토"[(int)d.DayOfWeek]})" + (name is null ? "" : $" · {name}");
+    }
+
+    private static string BpSub(BpReading r) =>
+        string.Join(" · ", new[]
+        {
+            r.Pulse is { } p ? $"심박 {p}" : null,
+            Arms.Label(r.Arm),
+            r.TimeTag,
+            string.IsNullOrEmpty(r.Memo) ? null : r.Memo,
+        }.Where(x => x is not null));
+
+    // ------------------------------------------------------------ 수정 / 삭제
+
+    private void EditBp(BpReading r)
+    {
+        _editBp = r.Clone();
+        _editGl = null;
+        _editAt = r.MeasuredAtValue;
+        (_eSys, _eDia, _ePulse) = (r.Systolic, r.Diastolic, r.Pulse);
+        _editError = null;
+    }
+
+    private void EditGlucose(GlucoseReading g)
+    {
+        _editGl = g.Clone();
+        _editBp = null;
+        _editAt = g.MeasuredAtValue;
+        _eGlu = g.Glucose;
+        _editError = null;
+    }
+
+    private void CloseEdit()
+    {
+        _editBp = null;
+        _editGl = null;
+    }
+
+    private string? ValidateEdit()
+    {
+        if (_editAt > DateTime.Now.AddMinutes(1)) return "미래 시각은 저장할 수 없습니다.";
+        if (_editBp is not null)
+        {
+            if (_eSys is not (>= Limits.SystolicMin and <= Limits.SystolicMax)) return $"수축기는 {Limits.SystolicMin}~{Limits.SystolicMax} 사이로 입력해 주세요.";
+            if (_eDia is not (>= Limits.DiastolicMin and <= Limits.DiastolicMax)) return $"이완기는 {Limits.DiastolicMin}~{Limits.DiastolicMax} 사이로 입력해 주세요.";
+            if (_eSys <= _eDia) return "수축기가 이완기보다 커야 합니다.";
+            if (_ePulse is { } p && p is < Limits.PulseMin or > Limits.PulseMax) return $"심박수는 {Limits.PulseMin}~{Limits.PulseMax} 사이로 입력해 주세요.";
+        }
+        if (_editGl is not null && _eGlu is not (>= Limits.GlucoseMin and <= Limits.GlucoseMax))
+            return $"혈당은 {Limits.GlucoseMin}~{Limits.GlucoseMax} 사이로 입력해 주세요.";
+        return null;
+    }
+
+    private async Task SaveEditAsync()
+    {
+        _editError = ValidateEdit();
+        if (_editError is not null) return;
+        try
+        {
+            var at = DbTime.ToDb(DbTime.TruncateToMinute(_editAt));
+            if (_editBp is not null)
+            {
+                _editBp.MeasuredAt = at;
+                _editBp.Systolic = _eSys!.Value;
+                _editBp.Diastolic = _eDia!.Value;
+                _editBp.Pulse = _ePulse;
+                _editBp.Memo = string.IsNullOrWhiteSpace(_editBp.Memo) ? null : _editBp.Memo.Trim();
+                await BpRepo.UpdateAsync(_editBp);
+            }
+            else if (_editGl is not null)
+            {
+                _editGl.MeasuredAt = at;
+                _editGl.Glucose = _eGlu!.Value;
+                _editGl.Memo = string.IsNullOrWhiteSpace(_editGl.Memo) ? null : _editGl.Memo.Trim();
+                await GlucoseRepo.UpdateAsync(_editGl);
+            }
+            CloseEdit();
+            Toasts.Show("수정했습니다");
+            Ui.NotifyDataChanged();
+            await LoadAsync();
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task DeleteAsync()
+    {
+        try
+        {
+            if (_editBp is not null)
+            {
+                var deleted = await BpRepo.DeleteAsync(_editBp.Id);
+                CloseEdit();
+                await LoadAsync();
+                if (deleted is not null)
+                    Toasts.Show("삭제됨", "실행취소", async () =>
+                    {
+                        await BpRepo.RestoreAsync(deleted);
+                        Ui.NotifyDataChanged();
+                        await LoadAsync();
+                        await InvokeAsync(StateHasChanged);
+                    });
+            }
+            else if (_editGl is not null)
+            {
+                var deleted = await GlucoseRepo.DeleteAsync(_editGl.Id);
+                CloseEdit();
+                await LoadAsync();
+                if (deleted is not null)
+                    Toasts.Show("삭제됨", "실행취소", async () =>
+                    {
+                        await GlucoseRepo.RestoreAsync(deleted);
+                        Ui.NotifyDataChanged();
+                        await LoadAsync();
+                        await InvokeAsync(StateHasChanged);
+                    });
+            }
+            Ui.NotifyDataChanged();
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+}

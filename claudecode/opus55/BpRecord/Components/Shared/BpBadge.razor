@@ -1,0 +1,11 @@
+@* 혈압 단계 배지: 색 + 텍스트 라벨 (색약 고려) *@
+<span class="stage-badge stage-@BpClassifier.CssKey(_stage)">@BpClassifier.Label(_stage)</span>
+
+@code {
+    [Parameter] public int Systolic { get; set; }
+    [Parameter] public int Diastolic { get; set; }
+
+    private BpStage _stage;
+
+    protected override void OnParametersSet() => _stage = BpClassifier.Classify(Systolic, Diastolic);
+}

@@ -1,0 +1,240 @@
+@inject HealthLogService HealthLogService
+@inject IJSRuntime JS
+@inject ISnackbar Snackbar
+
+<MudPaper Elevation="3" Class="pa-4 mb-4" Style="border-radius:18px; border:2px solid #CBD5E1;">
+    <div class="d-flex align-center justify-space-between mb-3">
+        <MudText Typo="Typo.h5" Style="color:#0F4C81;">빠른 수치 입력</MudText>
+        <MudButton Variant="Variant.Outlined" Size="Size.Small" Color="Color.Primary"
+                   StartIcon="@Icons.Material.Filled.Schedule"
+                   OnClick="@(() => _showDatePicker = !_showDatePicker)"
+                   Style="font-weight:700; border-radius:10px;">
+            @_measureDt.ToString("MM/dd HH:mm")
+        </MudButton>
+    </div>
+
+    @if (_showDatePicker)
+    {
+        <div class="mb-3 pa-2" style="background:#F1F5F9; border-radius:12px;">
+            <label class="ultra-input-label" style="text-align:left;">측정 일시 변경</label>
+            <input type="datetime-local"
+                   value="@_measureDt.ToString("yyyy-MM-ddTHH:mm")"
+                   @onchange="OnMeasureDtChanged"
+                   style="width:100%; height:48px; font-size:1.1rem; font-weight:700; padding:0 12px; border:1px solid #94A3B8; border-radius:10px; background:#fff;" />
+        </div>
+    }
+
+    @* 원터치 측정 시점 칩 *@
+    <MudGrid Spacing="2" Class="mb-4">
+        @foreach (var timing in QuickTimings)
+        {
+            var isSelected = _selectedTiming == timing;
+            <MudItem xs="3">
+                <MudButton FullWidth="true"
+                           Variant="@(isSelected ? Variant.Filled : Variant.Outlined)"
+                           Color="@(isSelected ? Color.Primary : Color.Default)"
+                           Class="timing-chip-btn"
+                           OnClick="@(() => _selectedTiming = timing)">
+                    @timing.ToKoreanLabel()
+                </MudButton>
+            </MudItem>
+        }
+    </MudGrid>
+
+    @* 초간편 숫자 키패드 + 자동 포커스 이동 입력 *@
+    <MudGrid Spacing="2" Class="mb-3">
+        <MudItem xs="4">
+            <label class="ultra-input-label" for="systolic-input">수축기(최고)</label>
+            <input id="systolic-input"
+                   type="tel"
+                   inputmode="numeric"
+                   pattern="[0-9]*"
+                   maxlength="3"
+                   placeholder="120"
+                   class="ultra-input-box"
+                   value="@_systolicText"
+                   @oninput="OnSystolicInput" />
+            <div class="ultra-input-unit">mmHg</div>
+        </MudItem>
+        <MudItem xs="4">
+            <label class="ultra-input-label" for="diastolic-input">이완기(최저)</label>
+            <input id="diastolic-input"
+                   type="tel"
+                   inputmode="numeric"
+                   pattern="[0-9]*"
+                   maxlength="3"
+                   placeholder="80"
+                   class="ultra-input-box"
+                   value="@_diastolicText"
+                   @oninput="OnDiastolicInput" />
+            <div class="ultra-input-unit">mmHg</div>
+        </MudItem>
+        <MudItem xs="4">
+            <label class="ultra-input-label" for="heartrate-input">심박수</label>
+            <input id="heartrate-input"
+                   type="tel"
+                   inputmode="numeric"
+                   pattern="[0-9]*"
+                   maxlength="3"
+                   placeholder="72"
+                   class="ultra-input-box"
+                   value="@_heartRateText"
+                   @oninput="OnHeartRateInput" />
+            <div class="ultra-input-unit">bpm</div>
+        </MudItem>
+    </MudGrid>
+
+    @* 선택 항목: 혈당 & 메모 *@
+    <MudGrid Spacing="2" Class="mb-3">
+        <MudItem xs="5">
+            <label class="ultra-input-label" for="bloodsugar-input">혈당 (선택)</label>
+            <input id="bloodsugar-input"
+                   type="tel"
+                   inputmode="numeric"
+                   pattern="[0-9]*"
+                   maxlength="3"
+                   placeholder="mg/dL"
+                   class="ultra-input-box"
+                   style="height:54px; font-size:1.35rem;"
+                   value="@_bloodSugarText"
+                   @oninput="OnBloodSugarInput" />
+        </MudItem>
+        <MudItem xs="7">
+            <label class="ultra-input-label" for="memo-input">메모 (선택)</label>
+            <input id="memo-input"
+                   type="text"
+                   maxlength="100"
+                   placeholder="예: 약 복용, 두통"
+                   class="ultra-input-box"
+                   style="height:54px; font-size:1.05rem; font-weight:600; text-align:left; padding:0 12px;"
+                   @bind="_memo" />
+        </MudItem>
+    </MudGrid>
+
+    <MudButton FullWidth="true"
+               Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               Disabled="_isSaving"
+               StartIcon="@Icons.Material.Filled.CheckCircle"
+               OnClick="SaveAsync"
+               Style="height:58px; font-size:1.25rem; font-weight:800; border-radius:14px;">
+        @(_isSaving ? "저장 중..." : "기록 저장하기")
+    </MudButton>
+</MudPaper>
+
+@code {
+    [Parameter] public EventCallback OnSaved { get; set; }
+
+    private static readonly MeasureTiming[] QuickTimings =
+    [
+        MeasureTiming.UponWaking,
+        MeasureTiming.Fasting,
+        MeasureTiming.PostMeal2h,
+        MeasureTiming.BeforeBed
+    ];
+
+    private DateTime _measureDt = DateTime.Now;
+    private bool _showDatePicker;
+    private MeasureTiming _selectedTiming = MeasureTiming.UponWaking;
+
+    private string _systolicText = string.Empty;
+    private string _diastolicText = string.Empty;
+    private string _heartRateText = string.Empty;
+    private string _bloodSugarText = string.Empty;
+    private string _memo = string.Empty;
+    private bool _isSaving;
+
+    public async Task FocusSystolicAsync()
+    {
+        await JS.InvokeVoidAsync("tikiBp.focusById", "systolic-input");
+    }
+
+    private void OnMeasureDtChanged(ChangeEventArgs e)
+    {
+        if (DateTime.TryParse(e.Value?.ToString(), out var parsed))
+        {
+            _measureDt = parsed;
+        }
+    }
+
+    private async Task OnSystolicInput(ChangeEventArgs e)
+    {
+        _systolicText = FilterDigits(e.Value?.ToString(), 3);
+        if (_systolicText.Length == 3)
+        {
+            await JS.InvokeVoidAsync("tikiBp.focusById", "diastolic-input");
+        }
+    }
+
+    private async Task OnDiastolicInput(ChangeEventArgs e)
+    {
+        _diastolicText = FilterDigits(e.Value?.ToString(), 3);
+        // 이완기 혈압은 2자리(30~99) 또는 3자리(100~) 입력 시 심박수로 자동 이동
+        var shouldAdvance = _diastolicText.Length == 3 ||
+                            (_diastolicText.Length == 2 && _diastolicText[0] >= '3');
+        if (shouldAdvance)
+        {
+            await JS.InvokeVoidAsync("tikiBp.focusById", "heartrate-input");
+        }
+    }
+
+    private void OnHeartRateInput(ChangeEventArgs e)
+    {
+        _heartRateText = FilterDigits(e.Value?.ToString(), 3);
+    }
+
+    private void OnBloodSugarInput(ChangeEventArgs e)
+    {
+        _bloodSugarText = FilterDigits(e.Value?.ToString(), 3);
+    }
+
+    private static string FilterDigits(string? raw, int maxLen)
+    {
+        if (string.IsNullOrEmpty(raw)) return string.Empty;
+        var digits = new string(raw.Where(char.IsDigit).Take(maxLen).ToArray());
+        return digits;
+    }
+
+    private async Task SaveAsync()
+    {
+        _isSaving = true;
+        try
+        {
+            var log = new HealthLog
+            {
+                MeasureDt = _measureDt,
+                MeasureTiming = _selectedTiming,
+                Systolic = ParseNullableInt(_systolicText),
+                Diastolic = ParseNullableInt(_diastolicText),
+                HeartRate = ParseNullableInt(_heartRateText),
+                BloodSugar = ParseNullableInt(_bloodSugarText),
+                Memo = _memo
+            };
+
+            await HealthLogService.SaveQuickLogAsync(log);
+
+            _systolicText = string.Empty;
+            _diastolicText = string.Empty;
+            _heartRateText = string.Empty;
+            _bloodSugarText = string.Empty;
+            _memo = string.Empty;
+            _measureDt = DateTime.Now;
+            _showDatePicker = false;
+
+            Snackbar.Add("건강 기록이 안전하게 저장되었습니다.", Severity.Success);
+            await OnSaved.InvokeAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Warning);
+        }
+        finally
+        {
+            _isSaving = false;
+        }
+    }
+
+    private static int? ParseNullableInt(string text) =>
+        int.TryParse(text, out var val) ? val : null;
+}

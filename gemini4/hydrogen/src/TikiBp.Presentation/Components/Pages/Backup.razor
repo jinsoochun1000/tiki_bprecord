@@ -1,0 +1,162 @@
+@page "/backup"
+@inject IBackupService BackupService
+@inject IFileTransferService FileTransferService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<MudText Typo="Typo.h5" Class="mb-3" Style="color:#0F4C81;">오프라인 백업 및 복원</MudText>
+
+<MudAlert Severity="Severity.Success" Variant="Variant.Outlined" Icon="@Icons.Material.Filled.Security" Class="mb-4" Style="border-radius:14px;">
+    <strong>100% 로컬 전용 앱</strong>: 인터넷 권한이 없어 모든 혈압·혈당 기록은 스마트폰 내부(SQLite WAL)에만 안전하게 보관됩니다.
+</MudAlert>
+
+<MudPaper Elevation="2" Class="pa-4 mb-4" Style="border-radius:16px;">
+    <MudText Typo="Typo.h6" Class="mb-2">데이터 내보내기 (백업)</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+        카카오톡 나에게 보내기, 기기 저장소, 구글 드라이브 등으로 백업 파일을 보관하거나 병원에 제출하세요.
+    </MudText>
+
+    <MudStack Spacing="2">
+        <MudButton FullWidth="true"
+                   Variant="Variant.Filled"
+                   Color="Color.Primary"
+                   Size="Size.Large"
+                   Disabled="_isBusy"
+                   StartIcon="@Icons.Material.Filled.FileDownload"
+                   OnClick="ExportJsonAsync"
+                   Style="height:54px; font-weight:800; border-radius:12px;">
+            JSON 전체 백업 내보내기 (복원용)
+        </MudButton>
+
+        <MudButton FullWidth="true"
+                   Variant="Variant.Outlined"
+                   Color="Color.Secondary"
+                   Size="Size.Large"
+                   Disabled="_isBusy"
+                   StartIcon="@Icons.Material.Filled.TableView"
+                   OnClick="ExportCsvAsync"
+                   Style="height:54px; font-weight:800; border-radius:12px;">
+            CSV 엑셀/병원 제출용 내보내기
+        </MudButton>
+    </MudStack>
+</MudPaper>
+
+<MudPaper Elevation="2" Class="pa-4" Style="border-radius:16px;">
+    <MudText Typo="Typo.h6" Class="mb-2">데이터 복원 (JSON 가져오기)</MudText>
+    <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mb-3">
+        기기 변경이나 앱 재설치 후 백업해 둔 JSON 파일을 선택해 복원합니다.
+    </MudText>
+
+    <MudRadioGroup @bind-Value="_importMode" Class="mb-3">
+        <MudRadio Value="ImportMode.MergeSkipDuplicates" Color="Color.Primary">
+            <strong>중복 제외 병합 (Merge)</strong> — 기존 기록을 유지하고 새 기록만 추가
+        </MudRadio>
+        <MudRadio Value="ImportMode.Overwrite" Color="Color.Error">
+            <strong>기존 데이터 덮어쓰기 (Overwrite)</strong> — 현재 기록을 지우고 백업으로 교체
+        </MudRadio>
+    </MudRadioGroup>
+
+    <MudButton FullWidth="true"
+               Variant="Variant.Filled"
+               Color="Color.Warning"
+               Size="Size.Large"
+               Disabled="_isBusy"
+               StartIcon="@Icons.Material.Filled.UploadFile"
+               OnClick="ImportJsonAsync"
+               Style="height:54px; font-weight:800; border-radius:12px;">
+        JSON 백업 파일 선택 및 복원
+    </MudButton>
+
+    @if (_lastImportResult is not null)
+    {
+        <MudAlert Severity="Severity.Info" Class="mt-3" Style="border-radius:12px;">
+            복원 완료: 파일 내 @_lastImportResult.TotalInFile 건 중
+            <strong>@_lastImportResult.ImportedCount 건 반영</strong>
+            (@_lastImportResult.SkippedCount 건 중복 제외)
+        </MudAlert>
+    }
+</MudPaper>
+
+@code {
+    private ImportMode _importMode = ImportMode.MergeSkipDuplicates;
+    private bool _isBusy;
+    private BackupImportResult? _lastImportResult;
+
+    private async Task ExportJsonAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            var json = await BackupService.ExportToJsonAsync();
+            var fileName = $"TikiBp_Backup_{DateTime.Now:yyyyMMdd_HHmm}.json";
+            await FileTransferService.ShareTextFileAsync(fileName, json, "application/json", "혈압·혈당 JSON 백업 내보내기");
+            Snackbar.Add("JSON 백업 파일을 공유 창으로 내보냈습니다.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"내보내기 오류: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        _isBusy = true;
+        try
+        {
+            var csv = await BackupService.ExportToCsvAsync();
+            var fileName = $"TikiBp_Report_{DateTime.Now:yyyyMMdd_HHmm}.csv";
+            await FileTransferService.ShareTextFileAsync(fileName, csv, "text/csv", "혈압·혈당 CSV 보고서 내보내기");
+            Snackbar.Add("CSV 파일을 공유 창으로 내보냈습니다.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"내보내기 오류: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+
+    private async Task ImportJsonAsync()
+    {
+        if (_importMode == ImportMode.Overwrite)
+        {
+            var confirmed = await DialogService.ShowMessageBoxAsync(
+                "기존 데이터 덮어쓰기 확인",
+                "현재 앱에 저장된 모든 기록이 삭제되고 선택한 백업 파일의 데이터로 교체됩니다. 계속하시겠습니까?",
+                yesText: "덮어쓰기 진행",
+                cancelText: "취소");
+
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+
+        _isBusy = true;
+        try
+        {
+            var content = await FileTransferService.PickJsonFileContentAsync();
+            if (string.IsNullOrWhiteSpace(content))
+            {
+                return;
+            }
+
+            _lastImportResult = await BackupService.ImportFromJsonAsync(content, _importMode);
+            Snackbar.Add($"{_lastImportResult.ImportedCount}건의 기록을 성공적으로 복원했습니다.", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"복원 오류: {ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _isBusy = false;
+        }
+    }
+}

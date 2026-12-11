@@ -1,0 +1,28 @@
+@if (Visible)
+{
+    <div class="dialog-backdrop" @onclick="CancelAsync">
+        <div class="dialog" role="dialog" aria-modal="true" @onclick:stopPropagation="true">
+            <h3>@Title</h3>
+            <p>@Message</p>
+            @ChildContent
+            <div class="actions">
+                <button type="button" class="btn-big secondary" @onclick="CancelAsync">@CancelText</button>
+                <button type="button" class="btn-big @(Danger ? "danger" : "")" @onclick="OnConfirm">@ConfirmText</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter] public bool Visible { get; set; }
+    [Parameter] public string Title { get; set; } = "";
+    [Parameter] public string Message { get; set; } = "";
+    [Parameter] public string ConfirmText { get; set; } = "확인";
+    [Parameter] public string CancelText { get; set; } = "취소";
+    [Parameter] public bool Danger { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public EventCallback OnConfirm { get; set; }
+    [Parameter] public EventCallback OnCancel { get; set; }
+
+    private Task CancelAsync() => OnCancel.InvokeAsync();
+}

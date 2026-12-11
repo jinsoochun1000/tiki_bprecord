@@ -1,0 +1,19 @@
+@* 자체 숫자 키패드 (Rules §5-2): 시스템 키보드를 띄우지 않는다. 버튼 최소 64dp.
+   저장 버튼을 키패드 오른쪽 아래에 두어 "숫자 입력 + 저장 1탭"이 스크롤 없이 끝나게 한다. *@
+<div class="numpad" role="group" aria-label="숫자 키패드">
+    @for (var i = 1; i <= 9; i++)
+    {
+        var d = i;
+        <button type="button" @onclick="() => OnDigit.InvokeAsync(d)">@d</button>
+    }
+    <button type="button" class="fn" @onclick="OnBackspace" aria-label="한 자리 지우기">⌫</button>
+    <button type="button" @onclick="() => OnDigit.InvokeAsync(0)">0</button>
+    <button type="button" class="save" disabled="@(!SaveEnabled)" @onclick="OnSave">저장</button>
+</div>
+
+@code {
+    [Parameter] public EventCallback<int> OnDigit { get; set; }
+    [Parameter] public EventCallback OnBackspace { get; set; }
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public bool SaveEnabled { get; set; }
+}

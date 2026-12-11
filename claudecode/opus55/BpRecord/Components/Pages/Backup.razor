@@ -1,0 +1,317 @@
+﻿@page "/backup"
+@* 백업·복원 (Rules §7). 저장·열기 위치는 사용자가 직접 고른다(SAF). 네트워크 사용 없음. *@
+@inject BackupService BackupSvc
+@inject ISettingsRepository Settings
+@inject IPlatformBridge Platform
+@inject ToastService Toasts
+@inject UiState Ui
+
+<h1 class="page-title">백업 · 복원</h1>
+
+<div class="card-box">
+    <div class="row-between">
+        <span>마지막 백업</span>
+        <strong>@(_lastBackup is null ? "없음" : _lastBackup[..16])</strong>
+    </div>
+    <p class="muted small-text" style="margin:.4rem 0 0">
+        기록은 이 휴대폰 안에만 저장됩니다. 휴대폰을 바꾸거나 앱을 지우기 전에 반드시 백업 파일을 저장해 두세요.
+    </p>
+</div>
+
+<h2 class="section-title">내보내기</h2>
+<div class="card-box stack">
+    <div class="setting-row" style="padding-top:0">
+        <span>비밀번호로 암호화</span>
+        <button type="button" class="switch @(_encrypt ? "on" : "")" role="switch" aria-checked="@_encrypt" aria-label="비밀번호로 암호화"
+                @onclick="() => _encrypt = !_encrypt"></button>
+    </div>
+    @if (_encrypt)
+    {
+        <input type="password" class="form-input" placeholder="비밀번호" autocomplete="new-password" @bind="_pw1" />
+        <input type="password" class="form-input" placeholder="비밀번호 확인" autocomplete="new-password" @bind="_pw2" />
+        <p class="small-text" style="color:var(--stage-s2);font-weight:700;margin:0">
+            비밀번호를 잊으면 이 백업은 누구도 복구할 수 없습니다.
+        </p>
+    }
+    <button type="button" class="btn-big" disabled="@_busy" @onclick="ExportJsonAsync">백업 파일 저장</button>
+    <button type="button" class="btn-line" disabled="@_busy" @onclick="ExportCsvAsync">엑셀용 CSV 저장 (보기용 · 복원 불가)</button>
+</div>
+
+<h2 class="section-title">복원</h2>
+<div class="card-box stack">
+    @if (_doc is null)
+    {
+        <button type="button" class="btn-big secondary" disabled="@_busy" @onclick="PickAsync">백업 파일 열기</button>
+        @if (_needPassword)
+        {
+            <input type="password" class="form-input" placeholder="백업 비밀번호" @bind="_importPw" />
+            <button type="button" class="btn-line primary" disabled="@_busy" @onclick="DecodeAsync">확인</button>
+        }
+    }
+    else
+    {
+        <div>
+            <strong>@_pickedName</strong>
+            <p style="margin:.3rem 0 0">
+                혈압 @(_preview!.BpCount)건, 혈당 @(_preview!.GlucoseCount)건
+                @if (_preview!.From is not null)
+                {
+                    <br /><span class="muted">기간 @_preview!.From ~ @_preview!.To</span>
+                }
+            </p>
+        </div>
+        <div class="segmented" style="margin:0">
+            <button type="button" class="@(_mode == ImportMode.Merge ? "on" : "")" @onclick="() => _mode = ImportMode.Merge">병합 (권장)</button>
+            <button type="button" class="@(_mode == ImportMode.Replace ? "on" : "")" @onclick="() => _mode = ImportMode.Replace">전체 교체</button>
+        </div>
+        <p class="small-text muted" style="margin:0">
+            @if (_mode == ImportMode.Merge)
+            {
+                @:지금 기록은 그대로 두고, 백업에만 있는 기록을 추가합니다. 같은 일시·같은 값은 건너뜁니다.
+            }
+            else
+            {
+                @:지금 기록을 모두 지우고 백업 내용으로 바꿉니다. 바꾸기 직전 상태는 앱 안에 자동 보관됩니다.
+            }
+        </p>
+        <div class="actions" style="display:grid;grid-template-columns:1fr 1fr;gap:.5rem">
+            <button type="button" class="btn-big secondary" @onclick="ResetImport">취소</button>
+            <button type="button" class="btn-big @(_mode == ImportMode.Replace ? "danger" : "")" disabled="@_busy" @onclick="StartImport">복원</button>
+        </div>
+    }
+
+    @if (_result is not null)
+    {
+        <p style="margin:0;font-weight:800" role="status">@_result</p>
+    }
+    @if (_errors.Count > 0)
+    {
+        <div class="small-text" style="color:var(--stage-s2)">
+            <strong>복원하지 않았습니다. 아래 항목을 확인해 주세요.</strong>
+            <ul style="margin:.3rem 0 0;padding-left:1.2rem">
+                @foreach (var e in _errors.Take(10))
+                {
+                    <li>@e</li>
+                }
+            </ul>
+            @if (_errors.Count > 10)
+            {
+                <span>외 @(_errors.Count - 10)건</span>
+            }
+        </div>
+    }
+</div>
+
+@if (_autoBackups.Count > 0)
+{
+    <h2 class="section-title">교체 전 자동 보관본</h2>
+    <div class="card-box">
+        @foreach (var a in _autoBackups)
+        {
+            var item = a;
+            <div class="setting-row">
+                <span>@a.CreatedAt.ToString("yyyy-MM-dd HH:mm")</span>
+                <button type="button" class="btn-line" @onclick="() => _rollback = item">이 시점으로 되돌리기</button>
+            </div>
+        }
+    </div>
+}
+
+<ConfirmDialog Visible="_confirmStep == 1" Title="전체 교체" Danger="true"
+               Message="지금 휴대폰에 있는 혈압·혈당 기록을 모두 지우고 백업 파일의 내용으로 바꿉니다."
+               ConfirmText="계속" OnConfirm="() => _confirmStep = 2" OnCancel="() => _confirmStep = 0" />
+<ConfirmDialog Visible="_confirmStep == 2" Title="정말 교체할까요?" Danger="true"
+               Message="@($"백업의 혈압 {_preview?.BpCount}건, 혈당 {_preview?.GlucoseCount}건으로 교체합니다.\n현재 기록은 앱 안에 임시로 보관되어 되돌릴 수 있습니다.")"
+               ConfirmText="교체" OnConfirm="ImportAsync" OnCancel="() => _confirmStep = 0" />
+<ConfirmDialog Visible="_rollback is not null" Title="되돌리기" Danger="true"
+               Message="@($"{_rollback?.CreatedAt:yyyy-MM-dd HH:mm} 교체 직전 상태로 되돌립니다.\n지금 상태도 자동 보관됩니다.")"
+               ConfirmText="되돌리기" OnConfirm="RollbackAsync" OnCancel="() => _rollback = null" />
+
+@code {
+    private string? _lastBackup;
+    private bool _busy;
+
+    private bool _encrypt;
+    private string? _pw1, _pw2;
+
+    private byte[]? _picked;
+    private string? _pickedName;
+    private bool _needPassword;
+    private string? _importPw;
+    private BackupDocument? _doc;
+    private BackupPreview? _preview;
+    private ImportMode _mode = ImportMode.Merge;
+    private int _confirmStep;
+    private string? _result;
+    private List<string> _errors = [];
+
+    private IReadOnlyList<AutoBackupInfo> _autoBackups = [];
+    private AutoBackupInfo? _rollback;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _lastBackup = await Settings.GetAsync(SettingKeys.LastBackupAt);
+            _autoBackups = BackupService.ListAutoBackups(MauiProgram.AutoBackupDir);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    // ------------------------------------------------------------ Export
+
+    private async Task ExportJsonAsync()
+    {
+        if (_encrypt)
+        {
+            if (string.IsNullOrEmpty(_pw1) || _pw1.Length < 4) { Toasts.Error("비밀번호를 4자 이상 입력해 주세요."); return; }
+            if (_pw1 != _pw2) { Toasts.Error("비밀번호 확인이 일치하지 않습니다."); return; }
+        }
+        _busy = true;
+        try
+        {
+            var now = DateTime.Now;
+            var bytes = await BackupSvc.ExportJsonAsync(now, _encrypt ? _pw1 : null);
+            var name = BackupCodec.JsonFileName(now, _encrypt);
+            var mime = _encrypt ? "application/octet-stream" : "application/json";
+            if (!await Platform.SaveFileAsync(name, mime, bytes)) return; // 사용자가 취소
+
+            await BackupSvc.MarkBackedUpAsync(now);
+            _lastBackup = DbTime.ToDb(now);
+            _pw1 = _pw2 = null;
+            Toasts.Show("백업 파일을 저장했습니다");
+            Ui.NotifyDataChanged();
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _busy = false; }
+    }
+
+    private async Task ExportCsvAsync()
+    {
+        _busy = true;
+        try
+        {
+            var bytes = await BackupSvc.ExportCsvAsync();
+            if (await Platform.SaveFileAsync(BackupCodec.CsvFileName(DateTime.Now), "text/csv", bytes))
+                Toasts.Show("CSV 파일을 저장했습니다");
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _busy = false; }
+    }
+
+    // ------------------------------------------------------------ Import
+
+    private async Task PickAsync()
+    {
+        ResetImport();
+        _busy = true;
+        try
+        {
+            var file = await Platform.PickFileAsync();
+            if (file is null) return;
+            _picked = file.Content;
+            _pickedName = file.FileName;
+            if (BackupCodec.IsEncrypted(_picked))
+            {
+                _needPassword = true;
+                return;
+            }
+            Decode(null);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _busy = false; }
+    }
+
+    private async Task DecodeAsync()
+    {
+        _busy = true;
+        try
+        {
+            // PBKDF2 20만 회는 수백 ms 걸리므로 UI 스레드 밖에서
+            var pw = _importPw;
+            var bytes = _picked!;
+            var doc = await Task.Run(() => BackupCodec.Parse(bytes, pw));
+            SetDoc(doc);
+        }
+        catch (BackupValidationException ex) { _errors = [.. ex.Errors]; }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _busy = false; }
+    }
+
+    private void Decode(string? password)
+    {
+        try { SetDoc(BackupCodec.Parse(_picked!, password)); }
+        catch (BackupValidationException ex) { _errors = [.. ex.Errors]; }
+    }
+
+    private void SetDoc(BackupDocument doc)
+    {
+        _doc = doc;
+        _preview = BackupCodec.Preview(doc);
+        _needPassword = false;
+        _importPw = null;
+        _errors = [];
+    }
+
+    private void ResetImport()
+    {
+        _picked = null;
+        _pickedName = null;
+        _doc = null;
+        _preview = null;
+        _needPassword = false;
+        _importPw = null;
+        _mode = ImportMode.Merge;
+        _confirmStep = 0;
+        _result = null;
+        _errors = [];
+    }
+
+    private Task StartImport()
+    {
+        if (_mode == ImportMode.Replace)
+        {
+            _confirmStep = 1; // 2단계 확인
+            return Task.CompletedTask;
+        }
+        return ImportAsync();
+    }
+
+    private async Task ImportAsync()
+    {
+        _confirmStep = 0;
+        if (_doc is null) return;
+        _busy = true;
+        try
+        {
+            var r = await BackupSvc.ImportAsync(_doc, _mode, MauiProgram.AutoBackupDir, DateTime.Now);
+            var mode = _mode;
+            ResetImport();
+            _result = mode == ImportMode.Merge
+                ? $"복원 완료: 추가 {r.Added}건 / 중복 건너뜀 {r.Skipped}건"
+                : $"교체 완료: {r.Added}건을 복원했습니다";
+            _autoBackups = BackupService.ListAutoBackups(MauiProgram.AutoBackupDir);
+            Ui.NotifyDataChanged();
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _busy = false; }
+    }
+
+    private async Task RollbackAsync()
+    {
+        var item = _rollback;
+        _rollback = null;
+        if (item is null) return;
+        _busy = true;
+        try
+        {
+            var doc = BackupCodec.Parse(await File.ReadAllBytesAsync(item.Path), null);
+            var r = await BackupSvc.ImportAsync(doc, ImportMode.Replace, MauiProgram.AutoBackupDir, DateTime.Now);
+            _result = $"되돌리기 완료: {r.Added}건";
+            _autoBackups = BackupService.ListAutoBackups(MauiProgram.AutoBackupDir);
+            Ui.NotifyDataChanged();
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+        finally { _busy = false; }
+    }
+}

@@ -1,0 +1,130 @@
+@page "/report"
+@* R2 진료용 보기: 병원에서 화면을 그대로 보여주거나 CSV 로 저장 *@
+@inject IBpRepository BpRepo
+@inject IGlucoseRepository GlucoseRepo
+@inject IPlatformBridge Platform
+@inject ToastService Toasts
+@inject UiState Ui
+
+<div class="row-between">
+    <h1 class="page-title">진료용 보기</h1>
+    <a href="stats" class="btn-line" style="display:inline-flex;align-items:center;text-decoration:none">닫기</a>
+</div>
+
+<div class="chips" style="margin-bottom:.8rem">
+    @foreach (var d in new[] { 14, 30, 90 })
+    {
+        var days = d;
+        <button type="button" class="chip @(_days == days ? "on" : "")" @onclick="() => SetDays(days)">최근 @(days)일</button>
+    }
+</div>
+
+<div class="card-box">
+    <strong>@_from.ToString("yyyy-MM-dd") ~ @DateTime.Today.ToString("yyyy-MM-dd")</strong>
+    @if (_sum is { Count: > 0 } s)
+    {
+        <table class="stat-table" style="margin-top:.5rem">
+            <thead><tr><th></th><th>건수</th><th>평균</th><th>최고</th><th>최저</th></tr></thead>
+            <tbody>
+                <tr><td>전체</td><td>@s.Count</td><td class="num">@($"{s.Systolic!.Avg:0}/{s.Diastolic!.Avg:0}")</td><td>@s.Systolic.Max/@s.Diastolic.Max</td><td>@s.Systolic.Min/@s.Diastolic.Min</td></tr>
+                @if (s.Morning is { } m)
+                {
+                    <tr><td>아침</td><td>@m.Count</td><td class="num">@($"{m.Systolic:0}/{m.Diastolic:0}")</td><td></td><td></td></tr>
+                }
+                @if (s.Evening is { } e)
+                {
+                    <tr><td>저녁</td><td>@e.Count</td><td class="num">@($"{e.Systolic:0}/{e.Diastolic:0}")</td><td></td><td></td></tr>
+                }
+                @if (s.Pulse is { } p)
+                {
+                    <tr><td>심박수</td><td></td><td class="num">@p.Avg.ToString("0")</td><td>@p.Max</td><td>@p.Min</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="muted" style="margin:.4rem 0 0">이 기간에 혈압 기록이 없습니다.</p>
+    }
+</div>
+
+@if (_bp.Count > 0)
+{
+    <div class="card-box" style="padding:.5rem">
+        <table class="report-table">
+            <thead><tr><th>날짜</th><th>시각</th><th>혈압</th><th>심박</th><th>단계</th><th>비고</th></tr></thead>
+            <tbody>
+                @foreach (var r in _bp)
+                {
+                    <tr>
+                        <td>@r.MeasuredAt[5..10].Replace('-', '/')</td>
+                        <td>@r.MeasuredAt[11..16]</td>
+                        <td class="bp">@r.Systolic/@r.Diastolic</td>
+                        <td>@r.Pulse</td>
+                        <td><BpBadge Systolic="r.Systolic" Diastolic="r.Diastolic" /></td>
+                        <td class="small-text">@string.Join(" ", new[] { r.TimeTag, Arms.Label(r.Arm) }.Where(x => x is not null))</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+@if (_gl.Count > 0)
+{
+    <h2 class="section-title">혈당 (mg/dL)</h2>
+    <div class="card-box" style="padding:.5rem">
+        <table class="report-table">
+            <thead><tr><th>날짜</th><th>시각</th><th>혈당</th><th>측정 시점</th></tr></thead>
+            <tbody>
+                @foreach (var g in _gl)
+                {
+                    <tr>
+                        <td>@g.MeasuredAt[5..10].Replace('-', '/')</td>
+                        <td>@g.MeasuredAt[11..16]</td>
+                        <td class="bp">@g.Glucose</td>
+                        <td>@GlucoseTimings.Label(g.Timing)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<button type="button" class="btn-line" style="width:100%" @onclick="SaveCsvAsync">이 기간 CSV로 저장</button>
+<Disclaimer />
+
+@code {
+    private int _days = 30;
+    private DateTime _from;
+    private List<BpReading> _bp = [];
+    private List<GlucoseReading> _gl = [];
+    private BpSummary? _sum;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task SetDays(int d) { _days = d; return LoadAsync(); }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _from = DateTime.Today.AddDays(-(_days - 1));
+            _bp = await BpRepo.GetRangeAsync(_from, null);
+            _gl = await GlucoseRepo.GetRangeAsync(_from, null);
+            _sum = StatsService.Summarize(_bp);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task SaveCsvAsync()
+    {
+        try
+        {
+            var bytes = BackupCodec.ToCsvBytes(_bp, _gl);
+            if (await Platform.SaveFileAsync($"bprecord_report_{DateTime.Now:yyyyMMdd}.csv", "text/csv", bytes))
+                Toasts.Show("CSV 파일을 저장했습니다");
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+}

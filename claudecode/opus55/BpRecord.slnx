@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="BpRecord.Core/BpRecord.Core.csproj" />
+  <Project Path="BpRecord.Tests/BpRecord.Tests.csproj" />
+  <Project Path="BpRecord/BpRecord.csproj" />
+</Solution>

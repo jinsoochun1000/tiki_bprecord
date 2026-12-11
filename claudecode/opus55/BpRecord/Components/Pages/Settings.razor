@@ -1,0 +1,197 @@
+﻿@page "/settings"
+@inject ISettingsRepository SettingsRepo
+@inject IPlatformBridge Platform
+@inject ToastService Toasts
+@inject UiState Ui
+@inject IJSRuntime JS
+
+<h1 class="page-title">설정</h1>
+
+<h2 class="section-title">백업</h2>
+<div class="card-box">
+    <div class="setting-row">
+        <span>마지막 백업</span>
+        <strong>@(_lastBackup is null ? "없음" : _lastBackup[..16])</strong>
+    </div>
+    <div class="setting-row">
+        <a class="btn-big" style="text-align:center;line-height:3.6rem;text-decoration:none" href="backup">백업 · 복원</a>
+    </div>
+    <div class="setting-row" style="flex-wrap:wrap">
+        <span>백업 알림 주기</span>
+        <div class="chips">
+            @foreach (var d in new[] { 7, 14, 30 })
+            {
+                var days = d;
+                <button type="button" class="chip @(_remindDays == days ? "on" : "")" @onclick="() => SetRemindDaysAsync(days)">@(days)일</button>
+            }
+        </div>
+    </div>
+</div>
+
+<h2 class="section-title">측정 알림</h2>
+<div class="card-box">
+    <div class="setting-row">
+        <span>아침</span>
+        <input type="time" class="form-input time-input" value="@_morning" @onchange="e => _morning = e.Value?.ToString() ?? _morning" disabled="@(!_morningOn)" />
+        <button type="button" class="switch @(_morningOn ? "on" : "")" role="switch" aria-checked="@_morningOn" aria-label="아침 알림"
+                @onclick="() => _morningOn = !_morningOn"></button>
+    </div>
+    <div class="setting-row">
+        <span>저녁</span>
+        <input type="time" class="form-input time-input" value="@_evening" @onchange="e => _evening = e.Value?.ToString() ?? _evening" disabled="@(!_eveningOn)" />
+        <button type="button" class="switch @(_eveningOn ? "on" : "")" role="switch" aria-checked="@_eveningOn" aria-label="저녁 알림"
+                @onclick="() => _eveningOn = !_eveningOn"></button>
+    </div>
+    <button type="button" class="btn-line primary" style="width:100%;margin-top:.4rem" @onclick="SaveAlertsAsync">알림 저장</button>
+    <p class="muted small-text" style="margin:.5rem 0 0">휴대폰 절전 상태에 따라 몇 분 늦게 울릴 수 있습니다.</p>
+</div>
+
+<h2 class="section-title">화면</h2>
+<div class="card-box">
+    <div class="setting-row" style="flex-wrap:wrap">
+        <span>글자 크기</span>
+        <div class="chips">
+            @foreach (var (key, label) in FontOptions)
+            {
+                var k = key;
+                <button type="button" class="chip @(Ui.FontScale == k ? "on" : "")" @onclick="() => SetFontAsync(k)">@label</button>
+            }
+        </div>
+    </div>
+    <div class="setting-row" style="flex-wrap:wrap">
+        <span>기본 측정 팔</span>
+        <div class="chips">
+            <button type="button" class="chip @(_defaultArm is null ? "on" : "")" @onclick="() => SetArmAsync(null)">없음</button>
+            <button type="button" class="chip @(_defaultArm == Arms.Left ? "on" : "")" @onclick="() => SetArmAsync(Arms.Left)">왼팔</button>
+            <button type="button" class="chip @(_defaultArm == Arms.Right ? "on" : "")" @onclick="() => SetArmAsync(Arms.Right)">오른팔</button>
+        </div>
+    </div>
+    <div class="setting-row">
+        <span>
+            최근 앱 화면 가리기
+            <span class="muted small-text" style="display:block">켜면 최근 앱 목록에 화면이 보이지 않고 화면 캡처도 막힙니다.</span>
+        </span>
+        <button type="button" class="switch @(_secure ? "on" : "")" role="switch" aria-checked="@_secure" aria-label="최근 앱 화면 가리기"
+                @onclick="ToggleSecureAsync"></button>
+    </div>
+</div>
+
+<h2 class="section-title">혈압 단계 기준</h2>
+<div class="card-box">
+    <table class="stat-table">
+        <thead><tr><th>단계</th><th>수축기</th><th></th><th>이완기</th></tr></thead>
+        <tbody>
+            @foreach (var row in BpClassifier.Table)
+            {
+                <tr>
+                    <td><span class="stage-badge stage-@BpClassifier.CssKey(row.Stage)">@BpClassifier.Label(row.Stage)</span></td>
+                    <td>@row.Systolic</td>
+                    <td class="small-text muted">@row.Op</td>
+                    <td>@row.Diastolic</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+    <p class="muted small-text" style="margin:.5rem 0 0">대한고혈압학회 진료지침 분류 기준(mmHg). 수축기와 이완기가 다른 단계면 높은 쪽으로 표시합니다.</p>
+</div>
+
+<h2 class="section-title">앱 정보</h2>
+<div class="card-box">
+    <div class="setting-row"><span>혈압수첩</span><span class="muted">버전 @Platform.AppVersion</span></div>
+    <p class="small-text" style="margin:.4rem 0 0">
+        모든 기록은 이 휴대폰 안에만 저장되며, 앱은 인터넷을 사용하지 않습니다.
+        자동 클라우드 백업도 꺼져 있으니 백업 파일을 직접 저장해 두세요.
+    </p>
+</div>
+
+<Disclaimer />
+
+@code {
+    private static readonly (string Key, string Label)[] FontOptions =
+        [(FontScales.Normal, "보통"), (FontScales.Large, "크게"), (FontScales.XLarge, "아주 크게")];
+
+    private string? _lastBackup;
+    private int _remindDays = BackupDefaults.RemindDays;
+    private string? _defaultArm;
+    private bool _secure;
+    private string _morning = "07:00", _evening = "21:00";
+    private bool _morningOn, _eveningOn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _lastBackup = await SettingsRepo.GetAsync(SettingKeys.LastBackupAt);
+            if (int.TryParse(await SettingsRepo.GetAsync(SettingKeys.BackupRemindDays), out var d) && d > 0) _remindDays = d;
+            _defaultArm = await SettingsRepo.GetAsync(SettingKeys.DefaultArm);
+            _secure = await SettingsRepo.GetAsync(SettingKeys.SecureScreen) == "1";
+
+            // ALERT_TIMES 형식: "M=07:00,E=21:00" (꺼진 것은 생략)
+            foreach (var part in (await SettingsRepo.GetAsync(SettingKeys.AlertTimes) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (part.StartsWith("M=")) { _morningOn = true; _morning = part[2..]; }
+                else if (part.StartsWith("E=")) { _eveningOn = true; _evening = part[2..]; }
+            }
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task SetRemindDaysAsync(int days)
+    {
+        try
+        {
+            _remindDays = days;
+            await SettingsRepo.SetAsync(SettingKeys.BackupRemindDays, days.ToString());
+            Ui.NotifyDataChanged();
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task SetFontAsync(string key)
+    {
+        try { await Ui.SetFontScaleAsync(JS, key); }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task SetArmAsync(string? arm)
+    {
+        try
+        {
+            _defaultArm = arm;
+            await SettingsRepo.SetAsync(SettingKeys.DefaultArm, arm);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task ToggleSecureAsync()
+    {
+        try
+        {
+            _secure = !_secure;
+            await SettingsRepo.SetAsync(SettingKeys.SecureScreen, _secure ? "1" : "0");
+            Platform.SetSecureScreen(_secure);
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    private async Task SaveAlertsAsync()
+    {
+        try
+        {
+            var times = new List<TimeOnly>();
+            var parts = new List<string>();
+            if (_morningOn && TimeOnly.TryParse(_morning, out var m)) { times.Add(m); parts.Add($"M={m:HH\\:mm}"); }
+            if (_eveningOn && TimeOnly.TryParse(_evening, out var e)) { times.Add(e); parts.Add($"E={e:HH\\:mm}"); }
+
+            if (times.Count > 0 && !await Platform.EnsureNotificationPermissionAsync())
+            {
+                Toasts.Error("알림 권한이 꺼져 있습니다. 휴대폰 설정에서 알림을 허용해 주세요.");
+                return;
+            }
+            Platform.ScheduleDailyReminders(times);
+            await SettingsRepo.SetAsync(SettingKeys.AlertTimes, string.Join(',', parts));
+            Toasts.Show(times.Count == 0 ? "측정 알림을 껐습니다" : "측정 알림을 저장했습니다");
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+}

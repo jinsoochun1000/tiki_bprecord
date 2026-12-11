@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/TikiBp.Application/TikiBp.Application.csproj" />
+    <Project Path="src/TikiBp.Domain/TikiBp.Domain.csproj" />
+    <Project Path="src/TikiBp.Infrastructure/TikiBp.Infrastructure.csproj" />
+    <Project Path="src/TikiBp.Presentation/TikiBp.Presentation.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/TikiBp.Tests/TikiBp.Tests.csproj" />
+  </Folder>
+</Solution>

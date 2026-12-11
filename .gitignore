@@ -1,0 +1,124 @@
+## ==========================================================
+## 1. .NET 공통 빌드 결과물 및 패키지 (Common Build & NuGet)
+## ==========================================================
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+[Bb]uild/
+[Bb]uild[Ll]og.*
+artifacts/
+
+# MSBuild 바이너리 로그
+*.binlog
+
+# NuGet 패키지 및 패키지 캐시
+*.nupkg
+*.snupkg
+**/[Pp]ackages/*
+!**/[Pp]ackages/build/
+project.lock.json
+project.fragment.lock.json
+project.assets.json
+
+## ==========================================================
+## 2. Visual Studio 및 IDE 환경 설정 (IDE & Editors)
+## ==========================================================
+# Visual Studio
+.vs/
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# Visual Studio Code (공유 설정 파일은 예외 허용)
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+*.code-workspace
+
+# JetBrains Rider & ReSharper
+.idea/
+*.sln.iml
+_ReSharper*/
+
+## ==========================================================
+## 3. Backend: ASP.NET Core Web API 관련
+## ==========================================================
+# 게시(Publish) 결과물
+[Pp]ublish/
+be_1st/publish/
+
+# OpenAPI / Swagger 캐시 및 임시 파일
+.swagger-codegen/
+
+# IIS Express 설정 및 로컬 SSL 인증서 바인딩
+.vs/**/config/applicationhost.config
+
+# 로컬 개발 환경 설정 (보안 정보 분리 시 주석 해제)
+# appsettings.Development.json
+# appsettings.Local.json
+
+## ==========================================================
+## 4. Frontend: .NET MAUI & 멀티 플랫폼 (Android / iOS / Mac / WinUI)
+## ==========================================================
+# XAML 디자이너 및 Hot Reload 임시 캐시
+*.[Dd]esigner.cs.backup
+.hotreload/
+*.HotReload.*
+
+# Android 빌드 및 배포 산출물
+*.apk
+*.aab
+*.ap_
+*.dex
+.gradle/
+local.properties
+
+# iOS & macOS (Xcode 연동 및 프로비저닝 산출물)
+*.ipa
+*.dSYM.zip
+*.dSYM
+*.app
+xcuserdata/
+DerivedData/
+
+# Windows (WinUI 3 / MSIX 패키징 산출물)
+AppPackages/
+BundleArtifacts/
+*.msix
+*.appx
+*.appxbundle
+
+# 앱 서명 키 및 인증서 (원격 저장소 유출 주의 - 필요시 주석 해제)
+# *.keystore
+# *.jks
+# *.p12
+# *.cer
+# *.mobileprovision
+# *.pfx
+
+## ==========================================================
+## 5. 테스트 및 코드 분석 결과물 (Test & Coverage)
+## ==========================================================
+[Tt]est[Rr]esult*/
+*.trx
+*.coverage
+*.coveragexml
+
+## ==========================================================
+## 6. OS 및 시스템 임시 파일 (OS System Files)
+## ==========================================================
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# macOS / Linux
+.DS_Store
+._*

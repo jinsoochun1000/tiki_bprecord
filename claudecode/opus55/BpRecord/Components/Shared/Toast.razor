@@ -1,0 +1,37 @@
+﻿@implements IDisposable
+@inject ToastService Toasts
+@inject UiState Ui
+
+@if (Toasts.Current is { } t)
+{
+    <div class="toast-wrap" role="status" aria-live="polite">
+        <div class="toast-box @(t.IsError ? "error" : "")">
+            <span>
+                @t.Text
+                @if (t.Bp is { } bp)
+                {
+                    <span style="margin-left:.4rem">@bp.Systolic/@bp.Diastolic</span>
+                    <BpBadge Systolic="bp.Systolic" Diastolic="bp.Diastolic" />
+                }
+            </span>
+            @if (t.ActionLabel is not null)
+            {
+                <button type="button" @onclick="RunAsync">@t.ActionLabel</button>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    protected override void OnInitialized() => Toasts.Changed += OnChanged;
+
+    private void OnChanged() => InvokeAsync(StateHasChanged);
+
+    private async Task RunAsync()
+    {
+        try { await Toasts.RunActionAsync(); }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    public void Dispose() => Toasts.Changed -= OnChanged;
+}

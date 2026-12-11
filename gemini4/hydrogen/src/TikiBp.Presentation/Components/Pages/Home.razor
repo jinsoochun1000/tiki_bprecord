@@ -1,0 +1,89 @@
+@page "/"
+@inject HealthLogService HealthLogService
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<QuickEntryCard @ref="_quickEntry" OnSaved="LoadRecentAsync" />
+
+<div class="d-flex align-center justify-space-between mb-2 mt-2">
+    <MudText Typo="Typo.h6" Style="color:#1E293B;">최근 측정 기록 (@_logs.Count)</MudText>
+    <MudButton Variant="Variant.Text" Color="Color.Primary" Href="/trends" Size="Size.Small" Style="font-weight:700;">
+        차트 보기 →
+    </MudButton>
+</div>
+
+@if (_isLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-4" />
+}
+else if (_logs.Count == 0)
+{
+    <MudPaper Elevation="1" Class="pa-6 text-center" Style="border-radius:16px;">
+        <MudIcon Icon="@Icons.Material.Outlined.MonitorHeart" Size="Size.Large" Color="Color.Primary" />
+        <MudText Typo="Typo.h6" Class="mt-2">아직 기록이 없습니다</MudText>
+        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-1">
+            위 입력창에서 오늘의 혈압이나 혈당을 바로 기록해 보세요.
+        </MudText>
+    </MudPaper>
+}
+else
+{
+    @foreach (var log in _logs)
+    {
+        <HealthLogCard Log="log" OnDelete="ConfirmDeleteAsync" />
+    }
+}
+
+<MudFab Color="Color.Primary"
+        StartIcon="@Icons.Material.Filled.Add"
+        Label="빠른 입력"
+        OnClick="FocusQuickInputAsync"
+        Style="position:fixed; right:20px; bottom:84px; z-index:1050; font-weight:800;" />
+
+@code {
+    private QuickEntryCard? _quickEntry;
+    private IReadOnlyList<HealthLog> _logs = [];
+    private bool _isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadRecentAsync();
+    }
+
+    private async Task LoadRecentAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _logs = await HealthLogService.GetRecentLogsAsync(30);
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private async Task FocusQuickInputAsync()
+    {
+        if (_quickEntry is not null)
+        {
+            await _quickEntry.FocusSystolicAsync();
+        }
+    }
+
+    private async Task ConfirmDeleteAsync(Guid logId)
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "기록 삭제",
+            "선택한 측정 기록을 삭제하시겠습니까? 삭제 후 복구할 수 없습니다.",
+            yesText: "삭제",
+            cancelText: "취소");
+
+        if (confirmed == true)
+        {
+            await HealthLogService.DeleteLogAsync(logId);
+            Snackbar.Add("기록이 삭제되었습니다.", Severity.Info);
+            await LoadRecentAsync();
+        }
+    }
+}

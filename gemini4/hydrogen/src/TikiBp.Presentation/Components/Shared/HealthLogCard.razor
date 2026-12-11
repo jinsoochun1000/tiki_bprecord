@@ -1,0 +1,99 @@
+@using TikiBp.Domain.Services
+
+<MudCard Elevation="2" Class="mb-3" Style="@($"border-radius:16px; border-left:6px solid {BorderColor};")">
+    <MudCardContent Class="pa-4">
+        <div class="d-flex align-center justify-space-between mb-2">
+            <div class="d-flex align-center gap-2">
+                <MudText Typo="Typo.body1" Style="font-weight:800; color:#1E293B;">
+                    @Log.MeasureDt.ToString("yyyy.MM.dd (ddd) HH:mm")
+                </MudText>
+                <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="Color.Primary" Style="font-weight:700;">
+                    @Log.MeasureTiming.ToKoreanLabel()
+                </MudChip>
+            </div>
+            <MudChip T="string" Size="Size.Small" Color="@BadgeColor" Variant="Variant.Filled" Style="font-weight:800;">
+                @_evaluation.Label
+            </MudChip>
+        </div>
+
+        <MudGrid Spacing="2" Class="mt-1">
+            @if (Log.Systolic.HasValue || Log.Diastolic.HasValue)
+            {
+                <MudItem xs="6">
+                    <div style="font-size:0.85rem; color:#475569; font-weight:700;">혈압 (수축/이완)</div>
+                    <div style="font-size:1.55rem; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums;">
+                        @(Log.Systolic?.ToString() ?? "-") / @(Log.Diastolic?.ToString() ?? "-")
+                        <span style="font-size:0.85rem; font-weight:600; color:#64748B;">mmHg</span>
+                    </div>
+                </MudItem>
+            }
+            @if (Log.HeartRate.HasValue)
+            {
+                <MudItem xs="3">
+                    <div style="font-size:0.85rem; color:#475569; font-weight:700;">심박수</div>
+                    <div style="font-size:1.35rem; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums;">
+                        @Log.HeartRate <span style="font-size:0.8rem; font-weight:600; color:#64748B;">bpm</span>
+                    </div>
+                </MudItem>
+            }
+            @if (Log.BloodSugar.HasValue)
+            {
+                <MudItem xs="3">
+                    <div style="font-size:0.85rem; color:#475569; font-weight:700;">혈당</div>
+                    <div style="font-size:1.35rem; font-weight:800; color:#0F172A; font-variant-numeric:tabular-nums;">
+                        @Log.BloodSugar <span style="font-size:0.8rem; font-weight:600; color:#64748B;">mg/dL</span>
+                    </div>
+                </MudItem>
+            }
+        </MudGrid>
+
+        @if (!string.IsNullOrWhiteSpace(Log.Memo))
+        {
+            <MudText Typo="Typo.body2" Class="mt-2 pa-2" Style="background:#F8FAFC; border-radius:8px; color:#334155;">
+                메모: @Log.Memo
+            </MudText>
+        }
+
+        <div class="d-flex align-center justify-space-between mt-2">
+            <MudText Typo="Typo.caption" Style="color:#475569; font-weight:600;">
+                @_evaluation.Description
+            </MudText>
+            @if (OnDelete.HasDelegate)
+            {
+                <MudIconButton Icon="@Icons.Material.Filled.DeleteOutline"
+                               Size="Size.Small"
+                               Color="Color.Error"
+                               aria-label="기록 삭제"
+                               OnClick="@(() => OnDelete.InvokeAsync(Log.LogId))" />
+            }
+        </div>
+    </MudCardContent>
+</MudCard>
+
+@code {
+    [Parameter, EditorRequired] public HealthLog Log { get; set; } = default!;
+    [Parameter] public EventCallback<Guid> OnDelete { get; set; }
+
+    private HealthEvaluationResult _evaluation = new(HealthStatusLevel.Unknown, "기록", string.Empty);
+
+    protected override void OnParametersSet()
+    {
+        _evaluation = HealthStatusEvaluator.EvaluateOverall(Log);
+    }
+
+    private Color BadgeColor => _evaluation.Level switch
+    {
+        HealthStatusLevel.Normal => Color.Success,
+        HealthStatusLevel.Caution => Color.Warning,
+        HealthStatusLevel.Danger => Color.Error,
+        _ => Color.Default
+    };
+
+    private string BorderColor => _evaluation.Level switch
+    {
+        HealthStatusLevel.Normal => "#15803D",
+        HealthStatusLevel.Caution => "#D97706",
+        HealthStatusLevel.Danger => "#DC2626",
+        _ => "#94A3B8"
+    };
+}

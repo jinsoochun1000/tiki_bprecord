@@ -1,0 +1,191 @@
+@page "/trends"
+@inject HealthLogService HealthLogService
+
+<MudText Typo="Typo.h5" Class="mb-3" Style="color:#0F4C81;">기간별 추이 차트</MudText>
+
+<MudButtonGroup Variant="Variant.Outlined" Color="Color.Primary" FullWidth="true" Class="mb-4">
+    @foreach (var period in Periods)
+    {
+        var isSelected = _selectedPeriod == period;
+        <MudButton Variant="@(isSelected ? Variant.Filled : Variant.Outlined)"
+                   Color="Color.Primary"
+                   OnClick="@(() => ChangePeriodAsync(period))"
+                   Style="height:48px; font-weight:800; font-size:1rem;">
+            @period.ToKoreanLabel()
+        </MudButton>
+    }
+</MudButtonGroup>
+
+@if (_isLoading)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="my-4" />
+}
+else if (_logs.Count == 0)
+{
+    <MudPaper Elevation="1" Class="pa-6 text-center" Style="border-radius:16px;">
+        <MudText Typo="Typo.h6">선택한 기간에 측정 기록이 없습니다.</MudText>
+    </MudPaper>
+}
+else
+{
+    <MudGrid Spacing="2" Class="mb-4">
+        <MudItem xs="6">
+            <MudPaper Elevation="2" Class="pa-3 text-center" Style="border-radius:14px;">
+                <MudText Typo="Typo.caption" Style="font-weight:700; color:#475569;">평균 혈압</MudText>
+                <MudText Typo="Typo.h5" Style="color:#0F4C81; font-variant-numeric:tabular-nums;">
+                    @_avgBpText
+                </MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="6">
+            <MudPaper Elevation="2" Class="pa-3 text-center" Style="border-radius:14px;">
+                <MudText Typo="Typo.caption" Style="font-weight:700; color:#475569;">평균 혈당 / 측정수</MudText>
+                <MudText Typo="Typo.h5" Style="color:#0D9488; font-variant-numeric:tabular-nums;">
+                    @_avgSugarText
+                </MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    @if (_bpSeries.Count > 0 && _bpLabels.Length > 0)
+    {
+        <MudPaper Elevation="2" Class="pa-4 mb-4" Style="border-radius:16px;">
+            <MudText Typo="Typo.h6" Class="mb-2">혈압 추이 (mmHg)</MudText>
+            <MudChart ChartType="ChartType.Line"
+                      ChartSeries="@_bpSeries"
+                      ChartLabels="@_bpLabels"
+                      Width="100%"
+                      Height="260px"
+                      ChartOptions="@_chartOptions" />
+        </MudPaper>
+    }
+
+    @if (_sugarSeries.Count > 0 && _sugarLabels.Length > 0)
+    {
+        <MudPaper Elevation="2" Class="pa-4 mb-4" Style="border-radius:16px;">
+            <MudText Typo="Typo.h6" Class="mb-2">혈당 추이 (mg/dL)</MudText>
+            <MudChart ChartType="ChartType.Line"
+                      ChartSeries="@_sugarSeries"
+                      ChartLabels="@_sugarLabels"
+                      Width="100%"
+                      Height="230px"
+                      ChartOptions="@_chartOptions" />
+        </MudPaper>
+    }
+
+    <MudText Typo="Typo.h6" Class="mb-2">기간 내 전체 기록 (@_logs.Count 건)</MudText>
+    @foreach (var log in _logs.OrderByDescending(x => x.MeasureDt))
+    {
+        <HealthLogCard Log="log" />
+    }
+}
+
+@code {
+    private static readonly ChartPeriod[] Periods =
+    [
+        ChartPeriod.OneWeek,
+        ChartPeriod.OneMonth,
+        ChartPeriod.ThreeMonths
+    ];
+
+    private ChartPeriod _selectedPeriod = ChartPeriod.OneWeek;
+    private IReadOnlyList<HealthLog> _logs = [];
+    private bool _isLoading = true;
+
+    private string _avgBpText = "-";
+    private string _avgSugarText = "-";
+
+    private List<ChartSeries<double>> _bpSeries = [];
+    private string[] _bpLabels = [];
+
+    private List<ChartSeries<double>> _sugarSeries = [];
+    private string[] _sugarLabels = [];
+
+    private readonly ChartOptions _chartOptions = new()
+    {
+        ShowLegend = true
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadDataAsync();
+    }
+
+    private async Task ChangePeriodAsync(ChartPeriod period)
+    {
+        _selectedPeriod = period;
+        await LoadDataAsync();
+    }
+
+    private async Task LoadDataAsync()
+    {
+        _isLoading = true;
+        try
+        {
+            _logs = await HealthLogService.GetLogsForPeriodAsync(_selectedPeriod);
+            BuildSummariesAndCharts();
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    private void BuildSummariesAndCharts()
+    {
+        var bpLogs = _logs.Where(x => x.Systolic.HasValue && x.Diastolic.HasValue).ToList();
+        if (bpLogs.Count > 0)
+        {
+            var avgSys = Math.Round(bpLogs.Average(x => x.Systolic!.Value));
+            var avgDia = Math.Round(bpLogs.Average(x => x.Diastolic!.Value));
+            _avgBpText = $"{avgSys}/{avgDia}";
+
+            var sampled = SampleForChart(bpLogs, 12);
+            _bpLabels = sampled.Select(x => x.MeasureDt.ToString("MM/dd")).ToArray();
+            _bpSeries =
+            [
+                new ChartSeries<double> { Name = "수축기", Data = sampled.Select(x => (double)x.Systolic!.Value).ToArray() },
+                new ChartSeries<double> { Name = "이완기", Data = sampled.Select(x => (double)x.Diastolic!.Value).ToArray() }
+            ];
+        }
+        else
+        {
+            _avgBpText = "-";
+            _bpSeries = [];
+            _bpLabels = [];
+        }
+
+        var sugarLogs = _logs.Where(x => x.BloodSugar.HasValue).ToList();
+        if (sugarLogs.Count > 0)
+        {
+            var avgSugar = Math.Round(sugarLogs.Average(x => x.BloodSugar!.Value));
+            _avgSugarText = $"{avgSugar} / {_logs.Count}회";
+
+            var sampledSugar = SampleForChart(sugarLogs, 12);
+            _sugarLabels = sampledSugar.Select(x => x.MeasureDt.ToString("MM/dd")).ToArray();
+            _sugarSeries =
+            [
+                new ChartSeries<double> { Name = "혈당", Data = sampledSugar.Select(x => (double)x.BloodSugar!.Value).ToArray() }
+            ];
+        }
+        else
+        {
+            _avgSugarText = $"- / {_logs.Count}회";
+            _sugarSeries = [];
+            _sugarLabels = [];
+        }
+    }
+
+    private static List<HealthLog> SampleForChart(List<HealthLog> source, int maxPoints)
+    {
+        if (source.Count <= maxPoints) return source;
+        var step = (double)(source.Count - 1) / (maxPoints - 1);
+        var result = new List<HealthLog>(maxPoints);
+        for (int i = 0; i < maxPoints; i++)
+        {
+            var index = (int)Math.Round(i * step);
+            result.Add(source[index]);
+        }
+        return result;
+    }
+}

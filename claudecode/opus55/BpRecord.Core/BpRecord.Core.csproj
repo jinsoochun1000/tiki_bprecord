@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- MAUI 의존 없는 비즈니스 로직 (Rules §9): 판정·통계·백업 변환·DB 접근 -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>BpRecord.Core</RootNamespace>
+    <!-- sqlite-net 은 리플렉션으로 컬럼을 매핑하므로 트리밍 대상에서 제외(IsTrimmable 미설정) -->
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="sqlite-net-pcl" Version="1.9.172" />
+    <PackageReference Include="SQLitePCLRaw.bundle_green" Version="2.1.11" />
+    <!-- 보안 패치 고정: lib.e_sqlite3 2.1.11 은 GHSA-2m69-gcr7-jv3q 해당.
+         PrivateAssets=all: 앱(Android)으로 흘러가면 RID 대체(android→linux)로 glibc 용 .so 가 APK 에 들어가 SQLite 가 로드되지 않는다.
+         Android 네이티브는 앱 프로젝트에서 SQLitePCLRaw.lib.e_sqlite3.android 2.1.14 로 고정한다. -->
+    <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3" Version="2.1.14" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="BpRecord.Tests" />
+  </ItemGroup>
+
+  <!-- 마이그레이션 스크립트: Data/Scripts/NNN_*.sql 을 EmbeddedResource 로 포함 -->
+  <ItemGroup>
+    <EmbeddedResource Include="Data\Scripts\*.sql" LogicalName="BpRecord.Core.Scripts.%(Filename)%(Extension)" />
+  </ItemGroup>
+
+    <!-- Rules §1-2: 네트워크 API 를 암묵적으로 가져오지 않는다 -->
+    <ItemGroup>
+        <Using Remove="System.Net.Http" />
+    </ItemGroup>
+
+</Project>

@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Rules §1
+  - INTERNET / ACCESS_NETWORK_STATE 권한 없음 (Debug 빌드에서 디버거용으로 자동 추가되는 것만 허용)
+  - 자동 클라우드 백업·기기 간 전송 차단: allowBackup=false, fullBackupContent=false, dataExtractionRules
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:icon="@mipmap/appicon"
+        android:roundIcon="@mipmap/appicon_round"
+        android:supportsRtl="true"></application>
+
+    <!-- R3 측정 알림 (로컬 알림, 네트워크 불필요) -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+</manifest>

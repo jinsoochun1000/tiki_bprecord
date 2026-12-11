@@ -1,0 +1,129 @@
+@inherits LayoutComponentBase
+@inject DatabaseInitializer DbInitializer
+@inject NavigationManager Navigation
+
+<MudThemeProvider Theme="_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="1" Color="Color.Primary" Fixed="true" Dense="false">
+        <MudIcon Icon="@Icons.Material.Filled.Favorite" Class="mr-2" />
+        <MudText Typo="Typo.h6" Style="font-weight:800; letter-spacing:-0.02em;">내 손안의 혈압·혈당</MudText>
+        <MudSpacer />
+        <MudChip T="string" Size="Size.Small" Color="Color.Success" Variant="Variant.Filled"
+                 Icon="@Icons.Material.Filled.Lock" Style="font-weight:700;">
+            오프라인
+        </MudChip>
+    </MudAppBar>
+
+    <MudMainContent Class="page-content-pad">
+        <MudContainer MaxWidth="MaxWidth.Small" Class="pt-3 px-3">
+            @if (!_dbReady)
+            {
+                <MudPaper Class="pa-6 text-center" Elevation="1">
+                    <MudProgressCircular Color="Color.Primary" Indeterminate="true" Size="Size.Large" />
+                    <MudText Typo="Typo.h6" Class="mt-3">로컬 건강 기록장을 준비 중입니다...</MudText>
+                </MudPaper>
+            }
+            else if (_dbError is not null)
+            {
+                <MudAlert Severity="Severity.Error" Variant="Variant.Filled" Class="mt-2">
+                    데이터베이스 초기화 오류: @_dbError
+                </MudAlert>
+            }
+            else
+            {
+                @Body
+            }
+        </MudContainer>
+    </MudMainContent>
+
+    <div class="bottom-nav-bar">
+        <MudGrid Spacing="0" Justify="Justify.SpaceAround">
+            <MudItem xs="4">
+                <MudButton FullWidth="true" Variant="Variant.Text"
+                           Color="@(IsActive("/") ? Color.Primary : Color.Default)"
+                           OnClick="@(() => NavigateTo("/"))"
+                           Style="height:64px; flex-direction:column; font-weight:700; font-size:0.9rem;">
+                    <MudIcon Icon="@Icons.Material.Filled.EditNote" Size="Size.Medium" />
+                    <span>기록하기</span>
+                </MudButton>
+            </MudItem>
+            <MudItem xs="4">
+                <MudButton FullWidth="true" Variant="Variant.Text"
+                           Color="@(IsActive("/trends") ? Color.Primary : Color.Default)"
+                           OnClick="@(() => NavigateTo("/trends"))"
+                           Style="height:64px; flex-direction:column; font-weight:700; font-size:0.9rem;">
+                    <MudIcon Icon="@Icons.Material.Filled.ShowChart" Size="Size.Medium" />
+                    <span>추이 차트</span>
+                </MudButton>
+            </MudItem>
+            <MudItem xs="4">
+                <MudButton FullWidth="true" Variant="Variant.Text"
+                           Color="@(IsActive("/backup") ? Color.Primary : Color.Default)"
+                           OnClick="@(() => NavigateTo("/backup"))"
+                           Style="height:64px; flex-direction:column; font-weight:700; font-size:0.9rem;">
+                    <MudIcon Icon="@Icons.Material.Filled.CloudOff" Size="Size.Medium" />
+                    <span>백업·복원</span>
+                </MudButton>
+            </MudItem>
+        </MudGrid>
+    </div>
+</MudLayout>
+
+@code {
+    private bool _dbReady;
+    private string? _dbError;
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#0F4C81",
+            Secondary = "#0D9488",
+            Success = "#15803D",
+            Warning = "#D97706",
+            Error = "#DC2626",
+            Background = "#F4F6F9",
+            Surface = "#FFFFFF",
+            TextPrimary = "#111827",
+            TextSecondary = "#374151"
+        },
+        Typography = new Typography
+        {
+            Default = new DefaultTypography
+            {
+                FontFamily = ["Pretendard", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", "sans-serif"],
+                FontSize = "1rem"
+            },
+            H5 = new H5Typography { FontWeight = "800", FontSize = "1.35rem" },
+            H6 = new H6Typography { FontWeight = "700", FontSize = "1.15rem" },
+            Body1 = new Body1Typography { FontSize = "1.05rem" },
+            Button = new ButtonTypography { FontWeight = "700", FontSize = "1rem" }
+        }
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            await DbInitializer.InitializeAsync();
+            _dbReady = true;
+        }
+        catch (Exception ex)
+        {
+            _dbError = ex.Message;
+        }
+    }
+
+    private void NavigateTo(string path) => Navigation.NavigateTo(path);
+
+    private bool IsActive(string path)
+    {
+        var relative = "/" + Navigation.ToBaseRelativePath(Navigation.Uri).Split('?')[0].Trim('/');
+        if (relative == "/") return path == "/";
+        return string.Equals(relative, path, StringComparison.OrdinalIgnoreCase);
+    }
+}

@@ -1,0 +1,159 @@
+﻿@page "/stats"
+@* 통계 (Rules §8): 평균·최고·최저, 아침/저녁 비교, SVG 라인차트, 단계별 분포 *@
+@inject IBpRepository BpRepo
+@inject IGlucoseRepository GlucoseRepo
+@inject UiState Ui
+
+<div class="row-between">
+    <h1 class="page-title">통계</h1>
+    <a class="btn-line primary" style="display:inline-flex;align-items:center;text-decoration:none" href="report">진료용 보기</a>
+</div>
+
+<div class="segmented">
+    <button type="button" class="@(_glucose ? "" : "on")" @onclick="() => Switch(false)">혈압</button>
+    <button type="button" class="@(_glucose ? "on" : "")" @onclick="() => Switch(true)">혈당</button>
+</div>
+<div class="chips" style="margin-bottom:.8rem">
+    @foreach (var (days, label) in Periods)
+    {
+        var d = days;
+        <button type="button" class="chip @(_days == d ? "on" : "")" @onclick="() => SetPeriod(d)">@label</button>
+    }
+</div>
+
+@if (!_glucose && _bpSum is { } s)
+{
+    @if (s.Count == 0)
+    {
+        <p class="empty">이 기간에 혈압 기록이 없습니다.</p>
+    }
+    else
+    {
+        <div class="card-box">
+            <table class="stat-table">
+                <thead><tr><th>@(s.Count)건</th><th>평균</th><th>최고</th><th>최저</th></tr></thead>
+                <tbody>
+                    <tr><td>수축기</td><td class="num">@s.Systolic!.Avg.ToString("0")</td><td>@s.Systolic.Max</td><td>@s.Systolic.Min</td></tr>
+                    <tr><td>이완기</td><td class="num">@s.Diastolic!.Avg.ToString("0")</td><td>@s.Diastolic.Max</td><td>@s.Diastolic.Min</td></tr>
+                    @if (s.Pulse is { } p)
+                    {
+                        <tr><td>심박수</td><td class="num">@p.Avg.ToString("0")</td><td>@p.Max</td><td>@p.Min</td></tr>
+                    }
+                </tbody>
+            </table>
+            <p style="margin:.6rem 0 0">평균 단계 <BpBadge Systolic="(int)Math.Round(s.Systolic.Avg)" Diastolic="(int)Math.Round(s.Diastolic.Avg)" /></p>
+        </div>
+
+        <h2 class="section-title">아침 · 저녁 평균</h2>
+        <div class="card-box">
+            <table class="stat-table">
+                <thead><tr><th></th><th>건수</th><th>평균 혈압</th></tr></thead>
+                <tbody>
+                    <tr><td>아침</td><td>@(s.Morning?.Count ?? 0)</td><td class="num">@Avg(s.Morning)</td></tr>
+                    <tr><td>저녁</td><td>@(s.Evening?.Count ?? 0)</td><td class="num">@Avg(s.Evening)</td></tr>
+                </tbody>
+            </table>
+            <p class="muted small-text" style="margin:.5rem 0 0">'아침'·'저녁' 태그 기준이며, 태그가 없으면 04~10시는 아침, 18~23시는 저녁으로 셉니다.</p>
+        </div>
+
+        <h2 class="section-title">추이</h2>
+        <div class="card-box">
+            <SvgLineChart Series="_bpSeries" ReferenceLines="_bpRefs" AriaLabel="수축기·이완기 추이" />
+        </div>
+
+        <h2 class="section-title">단계별 분포</h2>
+        <div class="card-box">
+            @foreach (var (stage, count) in s.StageCounts.OrderByDescending(kv => kv.Key))
+            {
+                var pct = s.Count == 0 ? 0 : count * 100.0 / s.Count;
+                <div class="dist-row">
+                    <span class="stage-badge stage-@BpClassifier.CssKey(stage)">@BpClassifier.Label(stage)</span>
+                    <div class="dist-bar"><div class="stage-@BpClassifier.CssKey(stage)" style="width:@pct.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                    <span class="n">@count</span>
+                </div>
+            }
+        </div>
+    }
+}
+else if (_glucose && _glSum is { } g)
+{
+    @if (g.Count == 0)
+    {
+        <p class="empty">이 기간에 혈당 기록이 없습니다.</p>
+    }
+    else
+    {
+        <div class="card-box">
+            <table class="stat-table">
+                <thead><tr><th>측정 시점</th><th>평균</th><th>최고</th><th>최저</th></tr></thead>
+                <tbody>
+                    <tr><td>전체 (@(g.Count)건)</td><td class="num">@g.All!.Avg.ToString("0")</td><td>@g.All.Max</td><td>@g.All.Min</td></tr>
+                    @foreach (var code in GlucoseTimings.All)
+                    {
+                        if (g.ByTiming.TryGetValue(code, out var t))
+                        {
+                            <tr><td>@GlucoseTimings.Label(code)</td><td class="num">@t.Avg.ToString("0")</td><td>@t.Max</td><td>@t.Min</td></tr>
+                        }
+                    }
+                </tbody>
+            </table>
+            <p class="muted small-text" style="margin:.5rem 0 0">단위 mg/dL</p>
+        </div>
+        <h2 class="section-title">추이</h2>
+        <div class="card-box">
+            <SvgLineChart Series="_glSeries" AriaLabel="혈당 추이" />
+        </div>
+    }
+}
+
+<Disclaimer />
+
+@code {
+    private static readonly (int Days, string Label)[] Periods = [(7, "7일"), (30, "30일"), (90, "90일"), (0, "전체")];
+
+    private bool _glucose;
+    private int _days = 30;
+    private BpSummary? _bpSum;
+    private GlucoseSummary? _glSum;
+    private IReadOnlyList<SvgLineChart.ChartSeries> _bpSeries = [];
+    private IReadOnlyList<SvgLineChart.ChartSeries> _glSeries = [];
+    private static readonly IReadOnlyList<SvgLineChart.RefLine> _bpRefs =
+    [
+        new(BpStageThresholds.Stage1Systolic, $"{BpStageThresholds.Stage1Systolic}"),
+        new(BpStageThresholds.Stage1Diastolic, $"{BpStageThresholds.Stage1Diastolic} (고혈압 1기 기준)"),
+    ];
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private Task Switch(bool glucose) { _glucose = glucose; return LoadAsync(); }
+    private Task SetPeriod(int d) { _days = d; return LoadAsync(); }
+
+    private static string Avg(PeriodAverage? p) => p is null ? "–" : $"{p.Systolic:0}/{p.Diastolic:0}";
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            DateTime? from = _days == 0 ? null : DateTime.Today.AddDays(-(_days - 1));
+            if (_glucose)
+            {
+                var list = await GlucoseRepo.GetRangeAsync(from, null);
+                _glSum = StatsService.Summarize(list);
+                list.Reverse();
+                _glSeries = [new("혈당", "var(--c-glu)", list.Select(x => new SvgLineChart.ChartPoint(x.MeasuredAtValue, x.Glucose)).ToList())];
+            }
+            else
+            {
+                var list = await BpRepo.GetRangeAsync(from, null);
+                _bpSum = StatsService.Summarize(list);
+                list.Reverse();
+                _bpSeries =
+                [
+                    new("수축기", "var(--c-sys)", list.Select(x => new SvgLineChart.ChartPoint(x.MeasuredAtValue, x.Systolic)).ToList()),
+                    new("이완기", "var(--c-dia)", list.Select(x => new SvgLineChart.ChartPoint(x.MeasuredAtValue, x.Diastolic)).ToList()),
+                ];
+            }
+        }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+}

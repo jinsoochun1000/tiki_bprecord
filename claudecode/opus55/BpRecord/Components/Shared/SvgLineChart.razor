@@ -1,0 +1,136 @@
+﻿@* 외부 라이브러리 없는 SVG 라인차트 (Rules §2). 탭하면 가장 가까운 날짜의 값을 보여준다. *@
+@using System.Globalization
+
+@if (Series.Count == 0 || Series.All(s => s.Points.Count == 0))
+{
+    <p class="empty">표시할 기록이 없습니다.</p>
+}
+else
+{
+    <svg class="chart" viewBox="0 0 @W @H" role="img" aria-label="@AriaLabel">
+        @* 가로 격자 + y 눈금 *@
+        @foreach (var y in _yTicks)
+        {
+            <line class="grid" x1="@F(PadL)" x2="@F(W - PadR)" y1="@F(Y(y))" y2="@F(Y(y))" />
+            <g><text x="@F(PadL - 6)" y="@F(Y(y) + 4)" text-anchor="end">@y</text></g>
+        }
+        @foreach (var r in ReferenceLines.Where(r => r.Value > _yMin && r.Value < _yMax))
+        {
+            <line class="ref" x1="@F(PadL)" x2="@F(W - PadR)" y1="@F(Y(r.Value))" y2="@F(Y(r.Value))" />
+        }
+        @* x 눈금: 처음·가운데·끝 날짜 *@
+        @foreach (var t in _xTicks)
+        {
+            <g><text x="@F(X(t))" y="@F(H - 6)" text-anchor="middle">@t.ToString((_tMax - _tMin).TotalDays < 2 ? "HH:mm" : "M/d")</text></g>
+        }
+
+        @foreach (var s in Series)
+        {
+            if (s.Points.Count == 0) continue;
+            <polyline class="series" style="stroke:@s.Color" points="@Points(s)" />
+            @if (s.Points.Count <= 40)
+            {
+                @foreach (var p in s.Points)
+                {
+                    <circle class="dot" cx="@F(X(p.At))" cy="@F(Y(p.Value))" r="4" style="fill:@s.Color" />
+                }
+            }
+            var last = s.Points[^1];
+            <g><text class="end-label" x="@F(Math.Min(X(last.At) + 6, W - PadR + 2))" y="@F(Y(last.Value) + 4)">@s.Name</text></g>
+        }
+
+        @* 탭 영역: 각 측정 시각마다 이웃 점과의 중간까지 투명 띠 (마크보다 큰 터치 영역) *@
+        @for (var i = 0; i < _allTimes.Count; i++)
+        {
+            var idx = i;
+            var x0 = i == 0 ? PadL : (X(_allTimes[i - 1]) + X(_allTimes[i])) / 2;
+            var x1 = i == _allTimes.Count - 1 ? W - PadR : (X(_allTimes[i]) + X(_allTimes[i + 1])) / 2;
+            <rect x="@F(x0)" y="@F(PadT)" width="@F(Math.Max(1, x1 - x0))" height="@F(H - PadT - PadB)"
+                  fill="transparent" @onclick="() => Toggle(idx)" />
+        }
+
+        @if (_tipIndex is { } ti)
+        {
+            var at = _allTimes[ti];
+            var x = X(at);
+            var lines = Series.Select(s => (s, p: s.Points.FirstOrDefault(p => p.At == at)))
+                .Where(v => v.p is not null).Select(v => (v.s, p: v.p!)).ToList();
+            var boxW = 118.0;
+            var boxH = 20 + 16 * lines.Count;
+            var bx = Math.Clamp(x - boxW / 2, PadL, W - PadR - boxW);
+            <line class="cross" x1="@F(x)" x2="@F(x)" y1="@F(PadT)" y2="@F(H - PadB)" />
+            <rect class="tip-bg" x="@F(bx)" y="@F(PadT)" width="@F(boxW)" height="@F(boxH)" rx="6" />
+            <g><text class="tip" x="@F(bx + 8)" y="@F(PadT + 15)">@at.ToString("M/d HH:mm")</text></g>
+            @for (var i = 0; i < lines.Count; i++)
+            {
+                var (s, p) = lines[i];
+                <circle cx="@F(bx + 12)" cy="@F(PadT + 27 + 16 * i)" r="4" style="fill:@s.Color" />
+                <g><text class="tip" x="@F(bx + 22)" y="@F(PadT + 31 + 16 * i)">@s.Name @p.Value.ToString("0")</text></g>
+            }
+        }
+    </svg>
+    @if (Series.Count >= 2)
+    {
+        <div class="legend">
+            @foreach (var s in Series)
+            {
+                <span><i style="background:@s.Color"></i>@s.Name</span>
+            }
+            @if (ReferenceLines.Count > 0)
+            {
+                <span class="muted">점선: @string.Join(" / ", ReferenceLines.Select(r => r.Label))</span>
+            }
+        </div>
+    }
+}
+
+@code {
+    public sealed record ChartPoint(DateTime At, double Value);
+    public sealed record ChartSeries(string Name, string Color, IReadOnlyList<ChartPoint> Points);
+    public sealed record RefLine(double Value, string Label);
+
+    [Parameter] public IReadOnlyList<ChartSeries> Series { get; set; } = [];
+    [Parameter] public IReadOnlyList<RefLine> ReferenceLines { get; set; } = [];
+    [Parameter] public string AriaLabel { get; set; } = "추이 그래프";
+
+    private const double W = 360, H = 220, PadL = 34, PadR = 30, PadT = 10, PadB = 24;
+
+    private double _yMin, _yMax;
+    private DateTime _tMin, _tMax;
+    private List<int> _yTicks = [];
+    private List<DateTime> _xTicks = [];
+    private List<DateTime> _allTimes = [];
+    private int? _tipIndex;
+
+    protected override void OnParametersSet()
+    {
+        _tipIndex = null;
+        var pts = Series.SelectMany(s => s.Points).ToList();
+        if (pts.Count == 0) return;
+
+        var lo = Math.Min(pts.Min(p => p.Value), ReferenceLines.Count > 0 ? ReferenceLines.Min(r => r.Value) : double.MaxValue);
+        var hi = Math.Max(pts.Max(p => p.Value), ReferenceLines.Count > 0 ? ReferenceLines.Max(r => r.Value) : double.MinValue);
+        var step = (hi - lo) > 120 ? 40 : 20;
+        _yMin = Math.Floor((lo - 5) / step) * step;
+        _yMax = Math.Ceiling((hi + 5) / step) * step;
+        _yTicks = [];
+        for (var v = _yMin; v <= _yMax; v += step) _yTicks.Add((int)v);
+
+        _allTimes = pts.Select(p => p.At).Distinct().Order().ToList();
+        _tMin = _allTimes[0];
+        _tMax = _allTimes[^1];
+        if (_tMax == _tMin) { _tMin = _tMin.AddHours(-12); _tMax = _tMax.AddHours(12); }
+        var mid = _tMin + (_tMax - _tMin) / 2;
+        _xTicks = [_tMin, mid, _tMax];
+        if (_allTimes.Count == 1) _xTicks = [_allTimes[0]];
+    }
+
+    private double X(DateTime t) => PadL + (t - _tMin).TotalSeconds / (_tMax - _tMin).TotalSeconds * (W - PadL - PadR);
+    private double Y(double v) => PadT + (1 - (v - _yMin) / (_yMax - _yMin)) * (H - PadT - PadB);
+
+    private string Points(ChartSeries s) => string.Join(' ', s.Points.Select(p => $"{F(X(p.At))},{F(Y(p.Value))}"));
+
+    private static string F(double v) => v.ToString("0.#", CultureInfo.InvariantCulture);
+
+    private void Toggle(int index) => _tipIndex = _tipIndex == index ? null : index;
+}

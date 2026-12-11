@@ -1,0 +1,69 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+    <PropertyGroup>
+        <!-- Rules §0: Android 전용 -->
+        <TargetFrameworks>net10.0-android</TargetFrameworks>
+
+        <OutputType>Exe</OutputType>
+        <RootNamespace>BpRecord</RootNamespace>
+        <UseMaui>true</UseMaui>
+        <SingleProject>true</SingleProject>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <!-- Disable MAUI CSS handling so Blazor can handle it -->
+        <EnableDefaultCssItems>false</EnableDefaultCssItems>
+        <Nullable>enable</Nullable>
+        <MauiXamlInflator>SourceGen</MauiXamlInflator>
+
+        <!-- Display name -->
+        <ApplicationTitle>혈압수첩</ApplicationTitle>
+
+        <!-- App Identifier -->
+        <ApplicationId>com.bprecord.app</ApplicationId>
+
+        <!-- Versions -->
+        <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+        <ApplicationVersion>1</ApplicationVersion>
+
+        <SupportedOSPlatformVersion>24.0</SupportedOSPlatformVersion>
+    </PropertyGroup>
+
+    <!-- Rules §1-1: Release 에서는 INTERNET 권한을 자동 추가하지 않는다 -->
+    <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+        <AndroidNeedsInternetPermission>false</AndroidNeedsInternetPermission>
+        <AndroidPackageFormat>apk</AndroidPackageFormat>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- App Icon -->
+        <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.png" Color="#1A1A1C" />
+
+        <!-- Splash Screen -->
+        <MauiSplashScreen Include="Resources\Splash\splash.png" Color="#1A1A1C" BaseSize="160,160" />
+
+        <!-- Custom Fonts -->
+        <MauiFont Include="Resources\Fonts\*" />
+
+        <!-- Raw Assets (also remove the "Resources\Raw" prefix) -->
+        <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Maui.Controls" Version="$(MauiVersion)" />
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" Version="$(MauiVersion)" />
+        <!-- 보안 패치 버전 고정: 10.0.0 이 끌어오는 Microsoft.Extensions.Validation 10.0.0 은 GHSA-rqwp-67g9-2w53 취약 -->
+        <PackageReference Include="Microsoft.AspNetCore.Components.WebView" Version="10.0.16" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Debug" Version="10.0.16" />
+        <!-- 보안 패치 고정: bundle_green 2.1.11 이 끌어오는 android 네이티브 2.1.11 은 GHSA-2m69-gcr7-jv3q 해당 -->
+        <PackageReference Include="SQLitePCLRaw.lib.e_sqlite3.android" Version="2.1.14" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\BpRecord.Core\BpRecord.Core.csproj" />
+    </ItemGroup>
+
+    <!-- Rules §1-2: 네트워크 API 를 암묵적으로 가져오지 않는다 -->
+    <ItemGroup>
+        <Using Remove="System.Net.Http" />
+    </ItemGroup>
+
+</Project>

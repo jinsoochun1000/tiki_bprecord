@@ -1,0 +1,45 @@
+@* 백업 잊지 않기 배너 (Rules §7.3) *@
+@implements IDisposable
+@inject BackupService Backup
+@inject UiState Ui
+
+@if (_reminder is { Show: true } r)
+{
+    <div class="backup-banner" role="alert">
+        <span>
+            @if (r.NeverBackedUp)
+            {
+                @:아직 백업한 적이 없습니다
+            }
+            else
+            {
+                @($"마지막 백업: {r.DaysSinceBackup}일 전")
+                @if (r.NewRecords > 0)
+                {
+                    @($" · 새 기록 {r.NewRecords}건")
+                }
+            }
+        </span>
+        <a href="backup">지금 백업</a>
+    </div>
+}
+
+@code {
+    private BackupReminder? _reminder;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Ui.DataChanged += OnDataChanged;
+        await RefreshAsync();
+    }
+
+    private void OnDataChanged() => InvokeAsync(async () => { await RefreshAsync(); StateHasChanged(); });
+
+    private async Task RefreshAsync()
+    {
+        try { _reminder = await Backup.GetReminderAsync(DateTime.Now); }
+        catch (Exception ex) { Ui.Report(ex); }
+    }
+
+    public void Dispose() => Ui.DataChanged -= OnDataChanged;
+}

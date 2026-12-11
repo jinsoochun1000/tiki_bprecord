@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+    <title>내 손안의 혈압·혈당</title>
+    <base href="/" />
+    <link href="_content/MudBlazor/MudBlazor.min.css" rel="stylesheet" />
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="TikiBp.Presentation.styles.css" />
+    <link rel="icon" href="data:,">
+</head>
+<body>
+    <div class="status-bar-safe-area"></div>
+
+    <div id="app">
+        <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;font-family:'Pretendard','Noto Sans KR',sans-serif;background:#F5F7FA;color:#111827;">
+            <div style="font-size:1.4rem;font-weight:700;margin-bottom:8px;">내 손안의 혈압·혈당</div>
+            <div style="font-size:1rem;color:#4B5563;">안전한 오프라인 기록장을 여는 중...</div>
+        </div>
+    </div>
+
+    <div id="blazor-error-ui" data-nosnippet>
+        예기치 않은 오류가 발생했습니다.
+        <a href="." class="reload">다시 불러오기</a>
+        <span class="dismiss">🗙</span>
+    </div>
+
+    <script>
+        window.tikiBp = {
+            focusById: function (id) {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.focus();
+                    if (typeof el.select === 'function') {
+                        el.select();
+                    }
+                }
+            }
+        };
+    </script>
+    <script src="_framework/blazor.webview.js" autostart="false"></script>
+    <script src="_content/MudBlazor/MudBlazor.min.js"></script>
+</body>
+</html>
