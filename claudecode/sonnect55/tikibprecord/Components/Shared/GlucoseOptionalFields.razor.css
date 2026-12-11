@@ -1,0 +1,6 @@
+/* 측정 시점 5개: 3칸 격자 (가로 스크롤 없이 모두 보이게) */
+.timing-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+}

@@ -1,0 +1,118 @@
+@page "/settings"
+@using tikibprecord.Core.Domain.Constants
+@using tikibprecord.Core.Domain.Enums
+
+<div class="settings-page">
+<MudStack Spacing="3" Class="pb-6">
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+        <h1 class="workspace-title">설정</h1>
+    </MudPaper>
+
+    @if (VM.Prefs is { } p)
+    {
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="settings-section-title">백업</h2>
+            <div class="settings-row">
+                <span class="settings-label">마지막 백업</span>
+                <span class="settings-value">@(p.LastBackupAt is { } at ? DisplayFormat.Compact(at) : "아직 없음")</span>
+            </div>
+            <MudButton Href="/backup" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.Backup" Class="mt-2">지금 백업하기</MudButton>
+
+            <div class="native-field-group mt-4">
+                <span class="native-field-caption">백업 알림: 마지막 백업 뒤 지난 날수</span>
+                <div class="compact-btn-row">
+                    @foreach (var d in SettingsViewModel.RemindDayOptions)
+                    {
+                        var v = d;
+                        <MudButton Size="Size.Small" Color="Color.Primary"
+                                   Variant="@(p.BackupRemindDays == v ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => RunAsync(() => VM.SetRemindDaysAsync(v)))">@(v)일</MudButton>
+                    }
+                </div>
+            </div>
+            <div class="native-field-group mt-3">
+                <span class="native-field-caption">백업 알림: 백업 뒤 새로 쌓인 기록 수</span>
+                <div class="compact-btn-row">
+                    @foreach (var c in SettingsViewModel.RemindCountOptions)
+                    {
+                        var v = c;
+                        <MudButton Size="Size.Small" Color="Color.Primary"
+                                   Variant="@(p.BackupRemindCount == v ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => RunAsync(() => VM.SetRemindCountAsync(v)))">@(v)건</MudButton>
+                    }
+                </div>
+            </div>
+        </MudPaper>
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="settings-section-title">입력</h2>
+            <div class="native-field-group">
+                <span class="native-field-caption">기본 측정 팔</span>
+                <div class="compact-btn-row">
+                    <MudButton Size="Size.Small" Color="Color.Primary"
+                               Variant="@(p.DefaultArm is null ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => RunAsync(() => VM.SetDefaultArmAsync(null)))">선택 안 함</MudButton>
+                    <MudButton Size="Size.Small" Color="Color.Primary"
+                               Variant="@(p.DefaultArm == MeasureArm.Left ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => RunAsync(() => VM.SetDefaultArmAsync(MeasureArm.Left)))">왼팔</MudButton>
+                    <MudButton Size="Size.Small" Color="Color.Primary"
+                               Variant="@(p.DefaultArm == MeasureArm.Right ? Variant.Filled : Variant.Outlined)"
+                               OnClick="@(() => RunAsync(() => VM.SetDefaultArmAsync(MeasureArm.Right)))">오른팔</MudButton>
+                </div>
+            </div>
+        </MudPaper>
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="settings-section-title">화면</h2>
+            <div class="native-field-group">
+                <span class="native-field-caption">글자 크기</span>
+                <div class="compact-btn-row">
+                    @foreach (var s in Enum.GetValues<FontScale>())
+                    {
+                        var v = s;
+                        <MudButton Size="Size.Small" Color="Color.Primary"
+                                   Variant="@(p.FontScale == v ? Variant.Filled : Variant.Outlined)"
+                                   OnClick="@(() => RunAsync(() => VM.SetFontScaleAsync(v)))">@SettingsViewModel.FontScaleLabel(v)</MudButton>
+                    }
+                </div>
+            </div>
+            <div class="settings-switch-row mt-3">
+                <div class="settings-switch-text">
+                    <span class="settings-label">최근 앱 화면 가리기</span>
+                    <span class="workspace-muted">켜면 최근 앱 목록에서 화면이 가려집니다. 이때는 화면 캡처도 할 수 없습니다.</span>
+                </div>
+                <MudSwitch T="bool" Value="@p.ScreenSecure" Color="Color.Primary"
+                           ValueChanged="@(v => RunAsync(() => VM.SetScreenSecureAsync(v)))"
+                           aria-label="최근 앱 화면 가리기" />
+            </div>
+        </MudPaper>
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="settings-section-title">혈압 기준값 안내</h2>
+            <MudSimpleTable Dense="true" Elevation="0" Class="criteria-table">
+                <thead>
+                    <tr><th>단계</th><th>기준 (mmHg)</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in CriteriaRows)
+                    {
+                        <tr><td><BpStageBadge Stage="@row.Stage" /></td><td class="criteria-text">@row.Text</td></tr>
+                    }
+                </tbody>
+            </MudSimpleTable>
+            <p class="workspace-muted mt-2">대한고혈압학회 진료지침 분류를 따릅니다 (단위 mmHg). 두 값이 다른 단계면 더 높은 단계로 봅니다.</p>
+        </MudPaper>
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="settings-section-title">앱 정보</h2>
+            <div class="settings-row">
+                <span class="settings-label">버전</span>
+                <span class="settings-value">@AppInfo.Current.VersionString</span>
+            </div>
+            <p class="workspace-muted mt-2">이 앱은 인터넷을 사용하지 않습니다. 모든 기록은 이 휴대폰 안에만 저장되며, 외부로 보내지 않습니다. 휴대폰을 바꾸거나 앱을 지우기 전에 꼭 백업해 주세요.</p>
+            <p class="settings-disclaimer mt-2">이 앱은 기록을 돕는 도구이며 의료기기가 아닙니다. 단계 표시는 참고용이고 진단이나 치료를 대신하지 않습니다. 건강에 대한 판단은 의사와 상의하세요.</p>
+        </MudPaper>
+    }
+</MudStack>
+</div>

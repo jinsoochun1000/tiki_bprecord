@@ -1,0 +1,37 @@
+@using tikibprecord.Core.Application.Input
+
+<div class="bp-entry-pad">
+    <div class="bp-fields">
+        @foreach (var field in Fields)
+        {
+            var f = field;
+            <button type="button"
+                    class="bp-field @(Form.ActiveField == f ? "is-active" : "") @(Form.GetError(f) is null ? "" : "has-error")"
+                    aria-label="@FieldCaption(f)"
+                    @onclick="() => RunAsync(() => Form.Select(f))">
+                <span class="bp-field-caption">@FieldCaption(f)</span>
+                @if (Form.GetDigits(f).Length > 0)
+                {
+                    <span class="bp-field-value">@Form.GetDigits(f)</span>
+                }
+                else
+                {
+                    <span class="bp-field-value is-placeholder">@(PlaceholderOf(f) ?? "-")</span>
+                }
+                <span class="bp-field-unit">@(f == BpField.Pulse ? "회/분" : "mmHg")</span>
+            </button>
+        }
+    </div>
+
+    @if (FirstError is { } error)
+    {
+        <div class="bp-field-error" role="alert">
+            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Size="Size.Small" />
+            <span>@error</span>
+        </div>
+    }
+
+    <NumPad OnDigit="@(d => RunAsync(() => Form.PressDigit(d)))"
+            OnBackspace="@(() => RunAsync(Form.Backspace))"
+            OnNext="@(() => RunAsync(Form.MoveNext))" />
+</div>

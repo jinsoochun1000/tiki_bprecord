@@ -1,0 +1,126 @@
+@page "/backup"
+@using tikibprecord.Core.Application.Backup
+
+<div class="backup-page">
+<MudStack Spacing="4" Class="pb-6">
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+        <div class="workspace-title-block">
+            <h1 class="workspace-title">백업 · 복원</h1>
+            <span class="workspace-muted">기록은 이 폰 안에만 있습니다. 폰을 잃어버려도 남도록 파일로 백업해 두세요.</span>
+        </div>
+    </MudPaper>
+
+    @* 1. 내보내기 *@
+    <div class="native-section">
+        <div class="native-section-header">
+            <span class="native-section-bar"></span>
+            <span class="native-section-title">백업하기 (내보내기)</span>
+        </div>
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <MudStack Spacing="3">
+                <MudGrid Spacing="2">
+                    <MudItem xs="6">
+                        <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                            <div class="summary-box">
+                                <span class="summary-label">마지막 백업</span>
+                                <span class="summary-value">@(VM.Status?.LastBackupAt is { } at ? DisplayFormat.Compact(at) : "없음")</span>
+                            </div>
+                        </MudPaper>
+                    </MudItem>
+                    <MudItem xs="6">
+                        <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                            <div class="summary-box">
+                                <span class="summary-label">백업 후 새 기록</span>
+                                <span class="summary-value">@(VM.Status?.NewRecordsSinceBackup ?? 0) 건</span>
+                            </div>
+                        </MudPaper>
+                    </MudItem>
+                </MudGrid>
+
+                <MudSwitch T="bool" @bind-Value="VM.EncryptExport" Color="Color.Primary" Class="encrypt-switch">
+                    비밀번호로 잠그기 (.bpbak)
+                </MudSwitch>
+
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Size="Size.Large" FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.SaveAlt" Disabled="@VM.IsBusy" OnClick="@ExportBackupAsync">
+                    백업 파일 저장
+                </MudButton>
+                <span class="help-text">저장할 위치(다운로드, SD카드 등)를 직접 고릅니다. 복원할 때 이 파일을 씁니다.</span>
+
+                <MudDivider />
+
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Medium" FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.TableView" Disabled="@VM.IsBusy" OnClick="@ExportCsvAsync">
+                    보기용 CSV 저장 (엑셀)
+                </MudButton>
+                <span class="help-text">진료 때 보여 주거나 엑셀로 열 수 있습니다. 복원에는 쓸 수 없습니다.</span>
+            </MudStack>
+        </MudPaper>
+    </div>
+
+    @* 2. 가져오기 *@
+    <div class="native-section">
+        <div class="native-section-header">
+            <span class="native-section-bar"></span>
+            <span class="native-section-title">복원하기 (가져오기)</span>
+        </div>
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <MudStack Spacing="3">
+                <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Medium" FullWidth="true"
+                           StartIcon="@Icons.Material.Filled.FolderOpen" Disabled="@VM.IsBusy" OnClick="@PickAsync">
+                    백업 파일 선택
+                </MudButton>
+
+                @if (VM.Loaded is { } loaded)
+                {
+                    var p = loaded.Preview;
+                    <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3 preview-box">
+                        <span class="preview-file">@VM.PickedFileName</span>
+                        <span class="preview-counts">혈압 @p.BpCount 건, 혈당 @p.GlucoseCount 건</span>
+                        @if (p.From is { } from && p.To is { } to)
+                        {
+                            <span class="preview-period">기간 @from.ToString("yyyy-MM-dd") ~ @to.ToString("yyyy-MM-dd")</span>
+                        }
+                        @if (p.ExportedAt is { } exportedAt)
+                        {
+                            <span class="preview-period">백업한 날 @DisplayFormat.Compact(exportedAt)</span>
+                        }
+                    </MudPaper>
+
+                    <div class="native-field-group">
+                        <span class="native-field-caption">가져오는 방법</span>
+                        <MudRadioGroup T="ImportMode" @bind-Value="VM.Mode">
+                            <MudRadio T="ImportMode" Value="ImportMode.Merge" Color="Color.Primary">병합 (기본) · 이미 있는 기록은 건너뜀</MudRadio>
+                            <MudRadio T="ImportMode" Value="ImportMode.Replace" Color="Color.Error">전체 교체 · 지금 기록을 지우고 바꿈</MudRadio>
+                        </MudRadioGroup>
+                    </div>
+
+                    <MudButton Variant="Variant.Filled" Size="Size.Large" FullWidth="true"
+                               Color="@(VM.Mode == ImportMode.Replace ? Color.Error : Color.Primary)"
+                               StartIcon="@Icons.Material.Filled.Restore" Disabled="@VM.IsBusy" OnClick="@ImportAsync">
+                        가져오기
+                    </MudButton>
+                }
+
+                @if (VM.LastImport is { } result)
+                {
+                    <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3 import-result">
+                        <MudIcon Icon="@Icons.Material.Filled.CheckCircle" Color="Color.Success" Size="Size.Small" />
+                        <span>추가 @result.Added 건 / 중복 건너뜀 @result.Skipped 건</span>
+                    </MudPaper>
+                }
+            </MudStack>
+        </MudPaper>
+    </div>
+
+</MudStack>
+</div>
+
+<MudOverlay Visible="@VM.IsBusy" DarkBackground="true" ZIndex="1300">
+    <div class="busy-box">
+        <MudProgressCircular Indeterminate="true" Color="Color.Primary" Size="Size.Large" />
+        <span>잠시만 기다려 주세요…</span>
+    </div>
+</MudOverlay>

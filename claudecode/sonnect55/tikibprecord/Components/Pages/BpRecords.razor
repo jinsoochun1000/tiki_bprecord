@@ -1,0 +1,187 @@
+@page "/records"
+@using tikibprecord.Core.Domain.Services
+@implements IDisposable
+
+<div class="records-page">
+<MudStack Spacing="3" Class="pb-6">
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+        <div class="workspace-title-row">
+            <div class="workspace-title-block">
+                <h1 class="workspace-title">@(IsBp ? "혈압 기록" : "혈당 기록")</h1>
+                <span class="workspace-muted">기록을 누르면 수정하거나 삭제할 수 있습니다.</span>
+            </div>
+        </div>
+    </MudPaper>
+
+    <div class="kind-toggle" role="tablist" aria-label="기록 종류">
+        <MudButton Variant="@(IsBp ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Medium"
+                   role="tab" aria-selected="@(IsBp ? "true" : "false")" OnClick="@(() => SetKind(EntryKind.Bp))">혈압</MudButton>
+        <MudButton Variant="@(!IsBp ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Medium"
+                   role="tab" aria-selected="@(!IsBp ? "true" : "false")" OnClick="@(() => SetKind(EntryKind.Glucose))">혈당</MudButton>
+    </div>
+
+    <PeriodFilter Periods="@BpRecordsViewModel.Periods"
+                  Period="@VM.Period" PeriodChanged="@VM.SetPeriodAsync"
+                  From="@VM.CustomFrom" FromChanged="@VM.SetCustomFromAsync"
+                  To="@VM.CustomTo" ToChanged="@VM.SetCustomToAsync"
+                  Today="@VM.Today" />
+
+    @if (IsBp)
+    {
+        <MudGrid Spacing="2">
+            <MudItem xs="4">
+                <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                    <div class="summary-box">
+                        <span class="summary-label">기록</span>
+                        <span class="summary-value">@VM.Items.Count 건</span>
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="4">
+                <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                    <div class="summary-box">
+                        <span class="summary-label">평균 혈압</span>
+                        <span class="summary-value">@(VM.AverageSystolic is { } s ? $"{s:0}/{VM.AverageDiastolic:0}" : "-")</span>
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="4">
+                <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                    <div class="summary-box">
+                        <span class="summary-label">평균 심박</span>
+                        <span class="summary-value">@(VM.AveragePulse is { } p ? $"{p:0}" : "-")</span>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        @if (!VM.IsLoading && VM.Items.Count == 0)
+        {
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+                <MudStack Spacing="3" AlignItems="AlignItems.Center">
+                    <span class="empty-text">이 기간에 기록이 없습니다.</span>
+                    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Medium"
+                               StartIcon="@Icons.Material.Filled.EditNote">혈압 입력하기</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+
+        @foreach (var group in VM.Groups)
+        {
+            <div class="native-section">
+                <div class="native-section-header">
+                    <span class="native-section-bar"></span>
+                    <span class="native-section-title">@DisplayFormat.Day(group.Date)</span>
+                    <span class="count-pill">@group.Items.Count</span>
+                </div>
+
+                <MudStack Spacing="2">
+                    @foreach (var item in group.Items)
+                    {
+                        var record = item.Record;
+                        <MudButton @key="record.Id"
+                                   Href="@($"/records/{record.Id}")"
+                                   Variant="Variant.Outlined"
+                                   FullWidth="true"
+                                   Ripple="true"
+                                   Class="native-cell-button">
+                            <span class="record-cell-left">
+                                <span class="record-time">@record.MeasuredAt.ToString("HH:mm")</span>
+                                <span class="record-values">
+                                    <span class="record-bp">@DisplayFormat.Bp(record.Systolic, record.Diastolic)</span>
+                                    <span class="record-meta">
+                                        @(record.Pulse is { } pulse ? $"심박 {pulse}" : "")
+                                        @(record.TimeTag is { } tag ? $" · {tag}" : "")
+                                        @(record.Memo is not null ? " · 메모" : "")
+                                    </span>
+                                </span>
+                            </span>
+                            <span class="record-cell-right">
+                                <BpStageBadge Stage="@item.Stage" />
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="record-chevron" />
+                            </span>
+                        </MudButton>
+                    }
+                </MudStack>
+            </div>
+        }
+    }
+    else
+    {
+        <MudGrid Spacing="2">
+            <MudItem xs="4">
+                <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                    <div class="summary-box">
+                        <span class="summary-label">기록</span>
+                        <span class="summary-value">@VM.GlucoseItems.Count 건</span>
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="4">
+                <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                    <div class="summary-box">
+                        <span class="summary-label">평균 혈당</span>
+                        <span class="summary-value">@(VM.AverageGlucose is { } g ? $"{g:0}" : "-")</span>
+                    </div>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="4">
+                <MudPaper Elevation="0" Outlined="true" Class="native-sub-box pa-3">
+                    <div class="summary-box">
+                        <span class="summary-label">공복 평균</span>
+                        <span class="summary-value">@(VM.AverageFastingGlucose is { } f ? $"{f:0}" : "-")</span>
+                    </div>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        @if (!VM.IsLoading && VM.GlucoseItems.Count == 0)
+        {
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+                <MudStack Spacing="3" AlignItems="AlignItems.Center">
+                    <span class="empty-text">이 기간에 혈당 기록이 없습니다.</span>
+                    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Medium"
+                               StartIcon="@Icons.Material.Filled.EditNote">입력하러 가기</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+
+        @foreach (var group in VM.GlucoseGroups)
+        {
+            <div class="native-section">
+                <div class="native-section-header">
+                    <span class="native-section-bar"></span>
+                    <span class="native-section-title">@DisplayFormat.Day(group.Date)</span>
+                    <span class="count-pill">@group.Items.Count</span>
+                </div>
+
+                <MudStack Spacing="2">
+                    @foreach (var record in group.Items)
+                    {
+                        <MudButton @key="record.Id"
+                                   Href="@($"/glucose/{record.Id}")"
+                                   Variant="Variant.Outlined"
+                                   FullWidth="true"
+                                   Ripple="true"
+                                   Class="native-cell-button">
+                            <span class="record-cell-left">
+                                <span class="record-time">@record.MeasuredAt.ToString("HH:mm")</span>
+                                <span class="record-values">
+                                    <span class="record-bp">@record.Glucose <span class="record-unit">mg/dL</span></span>
+                                    <span class="record-meta">@(record.Memo is not null ? "메모 있음" : "")</span>
+                                </span>
+                            </span>
+                            <span class="record-cell-right">
+                                <span class="timing-pill">@record.Timing.ToLabel()</span>
+                                <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="record-chevron" />
+                            </span>
+                        </MudButton>
+                    }
+                </MudStack>
+            </div>
+        }
+    }
+
+    <div class="medical-disclaimer">이 앱은 기록용이며 진단을 대신하지 않습니다.</div>
+</MudStack>
+</div>

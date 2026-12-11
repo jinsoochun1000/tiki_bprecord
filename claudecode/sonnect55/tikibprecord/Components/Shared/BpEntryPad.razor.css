@@ -1,0 +1,70 @@
+.bp-entry-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.bp-fields {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.bp-field {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    min-height: 86px;
+    padding: 8px 4px;
+    border: 1.5px solid var(--border-color);
+    border-radius: var(--radius-md);
+    background-color: var(--card-bg);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    font-family: var(--font-family-base);
+    cursor: pointer;
+}
+
+.bp-field.is-active {
+    border-color: var(--primary-color);
+    border-width: 2px;
+    background-color: #EFF6FF;
+}
+
+.bp-field.has-error {
+    border-color: var(--danger-color);
+}
+
+.bp-field-caption {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+}
+
+.bp-field-value {
+    font-size: 34px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.bp-field-value.is-placeholder {
+    color: #CBD5E1;
+}
+
+.bp-field-unit {
+    font-size: 11px;
+    color: var(--text-muted);
+}
+
+.bp-field-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--danger-color);
+}

@@ -1,0 +1,59 @@
+@using System.Globalization
+@using tikibprecord.Core.Application.Records
+
+<MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+    <MudStack Spacing="2">
+        <span class="native-field-caption">기간</span>
+        <div class="compact-btn-row">
+            @foreach (var period in Periods)
+            {
+                var p = period;
+                <MudButton Size="Size.Small"
+                           Color="Color.Primary"
+                           Variant="@(Period == p ? Variant.Filled : Variant.Outlined)"
+                           OnClick="@(() => PeriodChanged.InvokeAsync(p))">
+                    @p.ToLabel()
+                </MudButton>
+            }
+        </div>
+
+        @if (Period == RecordPeriod.Custom)
+        {
+            <MudGrid Spacing="2">
+                <MudItem xs="6">
+                    <div class="native-field-group">
+                        <span class="native-field-caption">시작일</span>
+                        <MudDatePicker Date="@From" DateChanged="@FromChanged"
+                                       MaxDate="@Today" PickerVariant="PickerVariant.Dialog"
+                                       DateFormat="yyyy-MM-dd" Culture="@Korean"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Class="native-mud-input" />
+                    </div>
+                </MudItem>
+                <MudItem xs="6">
+                    <div class="native-field-group">
+                        <span class="native-field-caption">종료일</span>
+                        <MudDatePicker Date="@To" DateChanged="@ToChanged"
+                                       MaxDate="@Today" PickerVariant="PickerVariant.Dialog"
+                                       DateFormat="yyyy-MM-dd" Culture="@Korean"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Class="native-mud-input" />
+                    </div>
+                </MudItem>
+            </MudGrid>
+        }
+    </MudStack>
+</MudPaper>
+
+@code {
+    private static readonly CultureInfo Korean = new("ko-KR");
+
+    [Parameter, EditorRequired] public IReadOnlyList<RecordPeriod> Periods { get; set; } = [];
+    [Parameter] public RecordPeriod Period { get; set; }
+    [Parameter] public EventCallback<RecordPeriod> PeriodChanged { get; set; }
+    [Parameter] public DateTime? From { get; set; }
+    [Parameter] public EventCallback<DateTime?> FromChanged { get; set; }
+    [Parameter] public DateTime? To { get; set; }
+    [Parameter] public EventCallback<DateTime?> ToChanged { get; set; }
+    [Parameter] public DateTime Today { get; set; }
+}

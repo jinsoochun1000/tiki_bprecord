@@ -1,0 +1,49 @@
+@using tikibprecord.Core.Domain.Constants
+
+<div class="glucose-entry-pad">
+    <button type="button"
+            class="glucose-field is-active @(Form.Error is null ? "" : "has-error")"
+            aria-label="혈당"
+            @onclick="() => RunAsync(Form.Select)">
+        <span class="glucose-field-caption">혈당</span>
+        @if (Form.Digits.Length > 0)
+        {
+            <span class="glucose-field-value">@Form.Digits</span>
+        }
+        else
+        {
+            <span class="glucose-field-value is-placeholder">@(Placeholder?.ToString() ?? "-")</span>
+        }
+        <span class="glucose-field-unit">mg/dL</span>
+    </button>
+
+    @if (Form.Error is { } error)
+    {
+        <div class="glucose-field-error" role="alert">
+            <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Size="Size.Small" />
+            <span>@error</span>
+        </div>
+    }
+
+    <NumPad OnDigit="@(d => RunAsync(() => Form.PressDigit(d)))"
+            OnBackspace="@(() => RunAsync(Form.Backspace))"
+            ShowNext="false" />
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public tikibprecord.Core.Application.Input.GlucoseEntryForm Form { get; set; } = default!;
+
+    /// <summary>빈 칸에 회색으로 보여 줄 직전 값</summary>
+    [Parameter]
+    public int? Placeholder { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private Task RunAsync(Action action)
+    {
+        action();
+        return OnChanged.InvokeAsync();
+    }
+}

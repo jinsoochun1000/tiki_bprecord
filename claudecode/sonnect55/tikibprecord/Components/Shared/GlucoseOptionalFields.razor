@@ -1,0 +1,43 @@
+@using tikibprecord.Core.Domain.Enums
+@using tikibprecord.Core.Domain.Services
+
+<MudStack Spacing="3">
+    <div class="native-field-group">
+        <span class="native-field-caption">측정 시점</span>
+        <div class="timing-grid">
+            @foreach (var timing in Enum.GetValues<GlucoseTiming>())
+            {
+                var t = timing;
+                <MudButton Size="Size.Small" Color="Color.Primary"
+                           Variant="@(Timing == t ? Variant.Filled : Variant.Outlined)"
+                           OnClick="@(() => TimingChanged.InvokeAsync(t))">@t.ToLabel()</MudButton>
+            }
+        </div>
+    </div>
+
+    @if (ShowMemo)
+    {
+        <div class="native-field-group">
+            <span class="native-field-caption">메모</span>
+            <MudTextField T="string"
+                          Value="@Memo"
+                          ValueChanged="@MemoChanged"
+                          Placeholder="메모 입력 (선택)"
+                          Variant="Variant.Outlined"
+                          Margin="Margin.Dense"
+                          MaxLength="200"
+                          Clearable="true"
+                          Class="native-mud-input" />
+        </div>
+    }
+</MudStack>
+
+@code {
+    [Parameter] public GlucoseTiming Timing { get; set; }
+    [Parameter] public EventCallback<GlucoseTiming> TimingChanged { get; set; }
+
+    [Parameter] public string? Memo { get; set; }
+    [Parameter] public EventCallback<string?> MemoChanged { get; set; }
+
+    [Parameter] public bool ShowMemo { get; set; } = true;
+}

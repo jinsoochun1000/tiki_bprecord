@@ -1,0 +1,19 @@
+@using tikibprecord.Core.Domain.Enums
+@using tikibprecord.Core.Domain.Services
+
+<span class="bp-stage-badge @CssClass">@Stage.ToLabel()</span>
+
+@code {
+    /// <summary>판정된 혈압 단계. 색과 함께 글자로도 표시한다 (색약 고려).</summary>
+    [Parameter, EditorRequired]
+    public BpStage Stage { get; set; }
+
+    private string CssClass => Stage switch
+    {
+        BpStage.Normal => "stage-normal",
+        BpStage.Elevated => "stage-elevated",
+        BpStage.PreHypertension => "stage-pre",
+        BpStage.Stage1 => "stage-1",
+        _ => "stage-2",
+    };
+}

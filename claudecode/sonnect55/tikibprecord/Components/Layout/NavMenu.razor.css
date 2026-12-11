@@ -1,0 +1,73 @@
+.nav-drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px 14px;
+    min-height: 100%;
+}
+
+.nav-drawer-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2px;
+}
+
+.nav-drawer-title {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.nav-group-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.nav-group-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+}
+
+/* 드로어 섹션 컬러 바: 3x14px (rules_uiux.md §1-4) */
+.nav-group-bar {
+    width: 3px;
+    height: 14px;
+    border-radius: 2px;
+    background-color: var(--primary-color);
+    display: inline-block;
+}
+
+.nav-group-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-secondary);
+}
+
+.nav-group-items {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.nav-cell-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nav-cell-title {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+::deep .nav-cell-chevron {
+    color: var(--text-muted) !important;
+}
+
+.medical-disclaimer {
+    margin-top: auto;
+}

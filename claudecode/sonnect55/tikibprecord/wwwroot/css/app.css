@@ -1,0 +1,345 @@
+/* rules_uiux.md §2.2 전역 MudBlazor 오버라이드 및 공통 컴포넌트 클래스 */
+@import url('variables.css');
+
+html, body {
+    font-family: var(--font-family-base);
+    background-color: var(--surface-bg);
+    color: var(--text-primary);
+    margin: 0;
+    padding: 0;
+    min-height: 100%;
+    overscroll-behavior-y: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-font-smoothing: antialiased;
+    -webkit-tap-highlight-color: transparent;
+}
+
+input, textarea {
+    user-select: text;
+    -webkit-user-select: text;
+}
+
+h1:focus {
+    outline: none;
+}
+
+/* 1. 공통 카드 박스 규격 (12px 라운드, 1px 테두리, 미세 그림자) */
+.mud-paper-outlined {
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+}
+
+.native-card-box {
+    padding: 18px !important;
+    background-color: var(--card-bg) !important;
+}
+
+.native-card-box-lg {
+    padding: 24px 20px !important;
+    background-color: var(--card-bg) !important;
+}
+
+.native-sub-box {
+    padding: 14px 16px !important;
+    border-radius: 10px !important;
+}
+
+/* 2. 공통 버튼 규격 */
+.mud-button {
+    text-transform: none !important;
+    font-family: var(--font-family-base) !important;
+    font-weight: 600 !important;
+    letter-spacing: -0.02em !important;
+    border-radius: 10px !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    line-height: 1.2 !important;
+}
+
+.mud-button .mud-button-icon-start {
+    margin-inline-end: 4px !important;
+    margin-right: 4px !important;
+}
+
+.mud-button .mud-button-icon-end {
+    margin-inline-start: 4px !important;
+    margin-left: 4px !important;
+}
+
+.mud-button-filled.mud-button-size-large {
+    min-height: 48px !important;
+    font-size: 0.9375rem !important;
+    padding: 10px 16px !important;
+}
+
+.mud-button-filled.mud-button-size-medium,
+.mud-button-outlined.mud-button-size-medium {
+    min-height: 44px !important;
+    font-size: 0.875rem !important;
+    padding: 8px 14px !important;
+}
+
+.mud-button-filled.mud-button-size-small,
+.mud-button-outlined.mud-button-size-small,
+.mud-button-text.mud-button-size-small {
+    min-height: 34px !important;
+    font-size: 0.8125rem !important;
+    padding: 5px 10px !important;
+    border-radius: 8px !important;
+    letter-spacing: -0.03em !important;
+}
+
+/* 3. 공통 입력 필드 규격 */
+.native-field-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.native-field-caption {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    letter-spacing: -0.01em;
+}
+
+.native-mud-input .mud-input-control-input-container {
+    margin-top: 0 !important;
+}
+
+.native-mud-input .mud-input.mud-input-outlined {
+    background-color: var(--surface-bg) !important;
+    border-radius: 10px !important;
+    min-height: 48px !important;
+}
+
+.native-mud-input .mud-input.mud-input-outlined .mud-input-outlined-border {
+    border-color: var(--border-color) !important;
+    border-radius: 10px !important;
+    border-width: 1px !important;
+}
+
+.native-mud-input .mud-input.mud-input-outlined.mud-input-focused .mud-input-outlined-border,
+.native-mud-input .mud-input.mud-input-outlined:focus-within .mud-input-outlined-border {
+    border-color: var(--primary-color) !important;
+    border-width: 1.5px !important;
+}
+
+.native-mud-input .mud-input-slot,
+.mud-input > input.mud-input-root {
+    font-family: var(--font-family-base) !important;
+    font-size: 0.9375rem !important;
+    font-weight: 500 !important;
+    color: var(--text-primary) !important;
+    padding-top: 12px !important;
+    padding-bottom: 12px !important;
+    letter-spacing: -0.01em !important;
+}
+
+.native-mud-input input::placeholder,
+.native-mud-input textarea::placeholder,
+.mud-input > input.mud-input-root::placeholder {
+    font-size: 0.8125rem !important;
+    font-weight: 400 !important;
+    letter-spacing: -0.03em !important;
+    color: var(--text-muted) !important;
+    opacity: 1 !important;
+}
+
+.native-mud-input .mud-input-adornment-start {
+    margin-right: 6px !important;
+}
+
+.native-mud-input .mud-input-adornment-end {
+    margin-left: 4px !important;
+}
+
+/* 4. 모바일 독립 카드 셀 버튼 (햄버거 메뉴 및 목록 이동용, 높이 54px) */
+.native-cell-button {
+    width: 100% !important;
+    min-height: 54px !important;
+    padding: 14px 16px !important;
+    border-radius: var(--radius-md) !important;
+    background-color: var(--card-bg) !important;
+    border: 1px solid var(--border-color) !important;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04) !important;
+    justify-content: space-between !important;
+    text-align: left !important;
+    color: var(--text-primary) !important;
+}
+
+.native-cell-button .mud-button-label {
+    width: 100% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+}
+
+.native-cell-button:active,
+.native-cell-button:hover {
+    background-color: var(--primary-soft-bg) !important;
+    border-color: var(--primary-color) !important;
+}
+
+.native-cell-highlight {
+    background-color: #EFF6FF !important;
+    border-color: #BFDBFE !important;
+}
+
+/* 5. 공통 섹션 헤더 (좌측 4x16 수직 컬러 바 + 16px Bold 타이틀) */
+.native-section {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.native-section-header-between {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.native-section-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 4px;
+}
+
+.native-section-bar {
+    width: 4px;
+    height: 16px;
+    border-radius: 2px;
+    background-color: var(--primary-color);
+    display: inline-block;
+}
+
+.native-section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+/* rules_uiux.md §5.2 원칙 2: 한 줄 N개 버튼 균등 분할 */
+.compact-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+}
+
+.compact-btn-row::-webkit-scrollbar {
+    display: none;
+}
+
+.compact-btn-row > .mud-button-root {
+    flex: 1 1 0;
+    min-width: max-content;
+}
+
+/* 업무 화면 타이틀 (rules_uiux.md §4.4) */
+.workspace-title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.workspace-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.workspace-title {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+
+.workspace-muted {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* 진단 대체 불가 고정 문구 (Rules_tikibprecord.md §6) */
+.medical-disclaimer {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 8px 4px;
+}
+
+/* 상단 상태바 안전 영역 */
+.status-bar-safe-area {
+    display: flex;
+    position: sticky;
+    top: 0;
+    height: env(safe-area-inset-top, 0px);
+    background-color: var(--maui-status-bar-safe-area-background, transparent);
+    width: 100%;
+    z-index: 1;
+}
+
+/* Blazor 오류 안내 */
+#blazor-error-ui {
+    color-scheme: light only;
+    background: lightyellow;
+    bottom: 0;
+    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
+    box-sizing: border-box;
+    display: none;
+    left: 0;
+    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+    position: fixed;
+    width: 100%;
+    z-index: 1000;
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 0.75rem;
+    top: 0.5rem;
+}
+
+.blazor-error-boundary {
+    background: #b32121;
+    padding: 1rem;
+    color: white;
+}
+
+.blazor-error-boundary::after {
+    content: "오류가 발생했습니다.";
+}
+
+/* 앱 시작(DB 준비) 안내 */
+.startup-message {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 60vh;
+    padding: 24px;
+    font-size: 15px;
+    color: var(--text-secondary);
+    text-align: center;
+}
+
+.startup-retry {
+    min-height: 48px;
+    padding: 10px 20px;
+    border: 0;
+    border-radius: 10px;
+    background-color: var(--primary-color);
+    color: #FFFFFF;
+    font-size: 15px;
+    font-weight: 600;
+}

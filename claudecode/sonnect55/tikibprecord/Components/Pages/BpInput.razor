@@ -1,0 +1,159 @@
+@page "/"
+@page "/bp-input"
+@using tikibprecord.Core.Domain.Services
+
+<div class="bp-input-page">
+<MudStack Spacing="2" Class="pb-4">
+    <h1 class="visually-hidden">@(IsBp ? "혈압 입력" : "혈당 입력")</h1>
+
+    <BackupBanner Status="@VM.BackupStatus" />
+
+    @* 혈압 / 혈당 전환 *@
+    <div class="kind-toggle" role="tablist" aria-label="기록 종류">
+        <MudButton Variant="@(IsBp ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Medium"
+                   role="tab" aria-selected="@(IsBp ? "true" : "false")"
+                   OnClick="@(() => VM.SetKind(EntryKind.Bp))">혈압</MudButton>
+        <MudButton Variant="@(!IsBp ? Variant.Filled : Variant.Outlined)" Color="Color.Primary" Size="Size.Medium"
+                   role="tab" aria-selected="@(!IsBp ? "true" : "false")"
+                   OnClick="@(() => VM.SetKind(EntryKind.Glucose))">혈당</MudButton>
+    </div>
+
+    @if (!IsBp && VM.LastSavedGlucose is { } savedGlucose)
+    {
+        <div class="saved-summary">
+            <span class="saved-summary-label">방금 저장</span>
+            <span class="saved-summary-value">@savedGlucose.Glucose mg/dL</span>
+            <span class="saved-summary-tag">@savedGlucose.Timing.ToLabel()</span>
+        </div>
+    }
+
+    @if (IsBp && VM.LastSaved is { } saved)
+    {
+        <div class="saved-summary">
+            <span class="saved-summary-label">방금 저장</span>
+            <span class="saved-summary-value">@saved.Systolic/@saved.Diastolic@(saved.Pulse is { } p ? $" · {p}" : "")</span>
+            <BpStageBadge Stage="@saved.Stage" />
+        </div>
+    }
+
+    @* 1. 측정일시 *@
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+        <MudStack Spacing="2">
+            <div class="measured-row">
+                <div class="measured-text">
+                    <span class="native-field-caption">측정일시</span>
+                    <span class="measured-value">@FormatMeasuredAt(VM.MeasuredAt)</span>
+                </div>
+                <MudButton Variant="Variant.Text"
+                           Color="Color.Primary"
+                           Size="Size.Small"
+                           StartIcon="@Icons.Material.Filled.EditCalendar"
+                           OnClick="@(() => VM.ShowDateTimePicker = !VM.ShowDateTimePicker)">
+                    직접 선택
+                </MudButton>
+            </div>
+
+            <div class="compact-btn-row">
+                @foreach (var minutes in QuickMinutes)
+                {
+                    var m = minutes;
+                    <MudButton Size="Size.Small"
+                               Variant="@(VM.QuickMinutesAgo == m ? Variant.Filled : Variant.Outlined)"
+                               Color="Color.Primary"
+                               OnClick="@(() => VM.SetMinutesAgo(m))">
+                        @(m == 0 ? "지금" : $"{m}분 전")
+                    </MudButton>
+                }
+            </div>
+
+            @if (VM.ShowDateTimePicker)
+            {
+                <MudGrid Spacing="2">
+                    <MudItem xs="6">
+                        <div class="native-field-group">
+                            <span class="native-field-caption">날짜</span>
+                            <MudDatePicker Date="@((DateTime?)VM.MeasuredAt.Date)"
+                                           DateChanged="@VM.SetMeasuredDate"
+                                           MaxDate="@VM.Now.Date"
+                                           PickerVariant="PickerVariant.Dialog"
+                                           DateFormat="yyyy-MM-dd"
+                                           Culture="@Korean"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense"
+                                           Class="native-mud-input" />
+                        </div>
+                    </MudItem>
+                    <MudItem xs="6">
+                        <div class="native-field-group">
+                            <span class="native-field-caption">시각</span>
+                            <MudTimePicker Time="@((TimeSpan?)VM.MeasuredAt.TimeOfDay)"
+                                           TimeChanged="@VM.SetMeasuredTime"
+                                           AmPm="false"
+                                           PickerVariant="PickerVariant.Dialog"
+                                           Culture="@Korean"
+                                           Variant="Variant.Outlined"
+                                           Margin="Margin.Dense"
+                                           Class="native-mud-input" />
+                        </div>
+                    </MudItem>
+                </MudGrid>
+            }
+        </MudStack>
+    </MudPaper>
+
+    @* 2. 수축기 → 이완기 → 심박수 (또는 혈당) + 숫자 키패드 *@
+    @if (IsBp)
+    {
+        <BpEntryPad Form="@VM.Form" Placeholder="@VM.Placeholder" OnChanged="@(() => { })" />
+    }
+    else
+    {
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+            <GlucoseOptionalFields @bind-Timing="VM.GlucoseTiming" ShowMemo="false" />
+        </MudPaper>
+        <GlucoseEntryPad Form="@VM.GlucoseForm" Placeholder="@VM.LatestGlucose?.Glucose" OnChanged="@(() => { })" />
+    }
+
+    @* 4. 저장 *@
+    <MudButton Variant="Variant.Filled"
+               Color="Color.Primary"
+               Size="Size.Large"
+               FullWidth="true"
+               StartIcon="@Icons.Material.Filled.Save"
+               Disabled="@(!VM.CanSave)"
+               OnClick="@SaveAsync">
+        저장
+    </MudButton>
+
+    @* 5. 선택 항목 (기본 접힘) *@
+    <MudButton Variant="Variant.Text"
+               Color="Color.Secondary"
+               Size="Size.Small"
+               FullWidth="true"
+               EndIcon="@(VM.ShowOptional ? Icons.Material.Filled.ExpandLess : Icons.Material.Filled.ExpandMore)"
+               OnClick="@(() => VM.ShowOptional = !VM.ShowOptional)">
+        @(IsBp ? "추가 정보 (팔 · 시간대 · 메모)" : "추가 정보 (메모)")
+    </MudButton>
+
+    @if (VM.ShowOptional)
+    {
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+            @if (IsBp)
+            {
+                <BpOptionalFields @bind-Arm="VM.Arm" @bind-TimeTag="VM.TimeTag" @bind-Memo="VM.Memo" />
+            }
+            else
+            {
+                <div class="native-field-group">
+                    <span class="native-field-caption">메모</span>
+                    <MudTextField T="string" @bind-Value="VM.GlucoseMemo" Placeholder="메모 입력 (선택)"
+                                  Variant="Variant.Outlined" Margin="Margin.Dense" MaxLength="200" Clearable="true"
+                                  Class="native-mud-input" />
+                </div>
+            }
+        </MudPaper>
+    }
+
+    <div class="medical-disclaimer">이 앱은 기록용이며 진단을 대신하지 않습니다.</div>
+</MudStack>
+</div>

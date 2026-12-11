@@ -1,0 +1,145 @@
+@page "/clinic"
+@using System.Globalization
+@using tikibprecord.Core.Application.Stats
+@using tikibprecord.Core.Domain.Services
+
+<div class="clinic-page">
+<MudStack Spacing="3" Class="pb-6">
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+        <div class="workspace-title-block">
+            <h1 class="workspace-title">진료용 보기</h1>
+            <span class="workspace-muted">진료실에서 이 화면을 그대로 보여 주세요.</span>
+        </div>
+        <div class="compact-btn-row mt-3">
+            @foreach (var d in ClinicViewModel.DayOptions)
+            {
+                var v = d;
+                <MudButton Size="Size.Small" Color="Color.Primary"
+                           Variant="@(VM.Days == v ? Variant.Filled : Variant.Outlined)"
+                           OnClick="@(() => SetDaysAsync(v))">최근 @(v)일</MudButton>
+            }
+        </div>
+        @if (_loaded)
+        {
+            <div class="clinic-range">@DisplayFormat.DayWithYear(VM.From) ~ @DisplayFormat.DayWithYear(VM.To)</div>
+        }
+    </MudPaper>
+
+    @if (_loaded)
+    {
+        <div class="@(VM.IsLoading ? "clinic-body is-loading" : "clinic-body")">
+        <MudStack Spacing="3">
+        @* 혈압 요약 *@
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="clinic-section-title">혈압 요약</h2>
+            @if (VM.Bp.Overall is { } overall)
+            {
+                <table class="clinic-kv">
+                    <tbody>
+                        <tr><th>전체 평균</th><td><strong>@Bp(overall.Systolic, overall.Diastolic)</strong> mmHg@(overall.Pulse is { } p ? $" · 맥박 {p:0}" : "")</td></tr>
+                        <tr><th>측정 횟수</th><td>@(overall.Count)회 (@(VM.Bp.Daily.Count)일)</td></tr>
+                        <tr><th>아침 평균</th><td>@AverageText(VM.Bp.Morning)</td></tr>
+                        <tr><th>저녁 평균</th><td>@AverageText(VM.Bp.Evening)</td></tr>
+                        @if (VM.Bp.Highest is { } h)
+                        {
+                            <tr><th>최고</th><td>@DisplayFormat.Bp(h.Systolic, h.Diastolic) (@DisplayFormat.Compact(h.MeasuredAt))</td></tr>
+                        }
+                        @if (VM.Bp.Lowest is { } l)
+                        {
+                            <tr><th>최저</th><td>@DisplayFormat.Bp(l.Systolic, l.Diastolic) (@DisplayFormat.Compact(l.MeasuredAt))</td></tr>
+                        }
+                    </tbody>
+                </table>
+                <h3 class="clinic-sub-title">단계별 횟수</h3>
+                <div class="clinic-stages">
+                    @foreach (var s in VM.Bp.Stages)
+                    {
+                        <div class="clinic-stage-row">
+                            <BpStageBadge Stage="@s.Stage" />
+                            <span class="clinic-stage-count">@(s.Count)회 (@((s.Ratio * 100).ToString("0", CultureInfo.InvariantCulture))%)</span>
+                        </div>
+                    }
+                </div>
+                <p class="workspace-muted mt-2">아침: 아침 태그 또는 04–11시, 저녁: 저녁 태그 또는 17–23시</p>
+            }
+            else
+            {
+                <span class="workspace-muted">이 기간에 혈압 기록이 없습니다.</span>
+            }
+        </MudPaper>
+
+        @if (VM.BpRecords.Count > 0)
+        {
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+                <h2 class="clinic-section-title">혈압 기록 (@(VM.BpRecords.Count)건, 최신순)</h2>
+                <MudSimpleTable Dense="true" Elevation="0" Class="clinic-table">
+                    <thead><tr><th>일시</th><th>혈압</th><th>맥박</th><th>단계</th></tr></thead>
+                    <tbody>
+                        @foreach (var item in VM.BpRecords)
+                        {
+                            var r = item.Record;
+                            <tr>
+                                <td>@Short(r.MeasuredAt)</td>
+                                <td class="num">@DisplayFormat.Bp(r.Systolic, r.Diastolic)</td>
+                                <td class="num">@(r.Pulse?.ToString() ?? "-")</td>
+                                <td class="wrap">@item.Stage.ToLabel()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        }
+
+        @* 혈당 *@
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <h2 class="clinic-section-title">혈당 요약 (mg/dL)</h2>
+            @if (VM.GlucoseByTiming.Count > 0)
+            {
+                <MudSimpleTable Dense="true" Elevation="0" Class="clinic-table">
+                    <thead><tr><th>측정 시점</th><th>횟수</th><th>평균</th><th>최저</th><th>최고</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in VM.GlucoseByTiming)
+                        {
+                            <tr>
+                                <td>@g.Timing.ToLabel()</td>
+                                <td class="num">@g.Count</td>
+                                <td class="num"><strong>@g.Average.ToString("0", CultureInfo.InvariantCulture)</strong></td>
+                                <td class="num">@g.Min</td>
+                                <td class="num">@g.Max</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            }
+            else
+            {
+                <span class="workspace-muted">이 기간에 혈당 기록이 없습니다.</span>
+            }
+        </MudPaper>
+
+        @if (VM.GlucoseRecords.Count > 0)
+        {
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+                <h2 class="clinic-section-title">혈당 기록 (@(VM.GlucoseRecords.Count)건, 최신순)</h2>
+                <MudSimpleTable Dense="true" Elevation="0" Class="clinic-table">
+                    <thead><tr><th>일시</th><th>혈당</th><th>측정 시점</th></tr></thead>
+                    <tbody>
+                        @foreach (var g in VM.GlucoseRecords)
+                        {
+                            <tr>
+                                <td>@Short(g.MeasuredAt)</td>
+                                <td class="num">@g.Glucose</td>
+                                <td>@g.Timing.ToLabel()</td>
+                            </tr>
+                        }
+                    </tbody>
+                </MudSimpleTable>
+            </MudPaper>
+        }
+
+        <p class="workspace-muted px-1">단계 표시는 대한고혈압학회 진료지침 분류를 따른 참고용이며 진단이 아닙니다.</p>
+        </MudStack>
+        </div>
+    }
+</MudStack>
+</div>

@@ -1,0 +1,16 @@
+@using tikibprecord.Core.Application.UseCases
+
+@if (Status is { ShowReminder: true } status)
+{
+    <a href="/backup" class="backup-banner" role="alert">
+        <MudIcon Icon="@Icons.Material.Filled.Backup" Size="Size.Small" />
+        <span class="backup-banner-text">
+            @(status.LastBackupAt is null ? "아직 백업하지 않았습니다" : $"마지막 백업: {status.DaysSinceBackup}일 전")
+        </span>
+        <span class="backup-banner-action">지금 백업</span>
+    </a>
+}
+
+@code {
+    [Parameter] public BackupStatus? Status { get; set; }
+}
