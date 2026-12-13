@@ -1,0 +1,169 @@
+@page "/stats"
+@using tikibprecord.Core.Application.Stats
+@implements IDisposable
+
+<div class="stats-page">
+<MudStack Spacing="3" Class="pb-6">
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+        <div class="workspace-title-row">
+            <div class="workspace-title-block">
+                <h1 class="workspace-title">혈압 통계</h1>
+                <span class="workspace-muted">고른 기간의 평균과 변화를 봅니다.</span>
+            </div>
+        </div>
+    </MudPaper>
+
+    <PeriodFilter Periods="@BpStatsViewModel.Periods"
+                  Period="@VM.Period" PeriodChanged="@VM.SetPeriodAsync"
+                  From="@VM.CustomFrom" FromChanged="@VM.SetCustomFromAsync"
+                  To="@VM.CustomTo" ToChanged="@VM.SetCustomToAsync"
+                  Today="@VM.Today" />
+
+    @if (S.Overall is not { } overall)
+    {
+        @if (!VM.IsLoading)
+        {
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+                <MudStack Spacing="3" AlignItems="AlignItems.Center">
+                    <span class="empty-text">이 기간에 기록이 없습니다.</span>
+                    <MudButton Href="/" Variant="Variant.Filled" Color="Color.Primary" Size="Size.Medium"
+                               StartIcon="@Icons.Material.Filled.EditNote">혈압 입력하기</MudButton>
+                </MudStack>
+            </MudPaper>
+        }
+    }
+    else
+    {
+        <div class="@(VM.IsLoading ? "stats-body is-loading" : "stats-body")">
+        @* 1. 요약 *@
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <div class="hero-block">
+                <span class="tile-label">평균 혈압</span>
+                <span class="hero-value">@Bp(overall.Systolic, overall.Diastolic)</span>
+                <span class="tile-sub">mmHg · @(overall.Count)회 측정</span>
+            </div>
+            <div class="tile-grid">
+                <div class="tile">
+                    <span class="tile-label">평균 심박</span>
+                    <span class="tile-value">@(overall.Pulse is { } p ? $"{p:0}" : "-")</span>
+                    <span class="tile-sub">회/분</span>
+                </div>
+                <div class="tile">
+                    <span class="tile-label">기록한 날</span>
+                    <span class="tile-value">@S.Daily.Count</span>
+                    <span class="tile-sub">일</span>
+                </div>
+                @if (S.Highest is { } high)
+                {
+                    <div class="tile">
+                        <span class="tile-label">가장 높았던 기록</span>
+                        <span class="tile-value">@DisplayFormat.Bp(high.Systolic, high.Diastolic)</span>
+                        <span class="tile-sub">@DisplayFormat.DayTime(high.MeasuredAt)</span>
+                    </div>
+                }
+                @if (S.Lowest is { } low)
+                {
+                    <div class="tile">
+                        <span class="tile-label">가장 낮았던 기록</span>
+                        <span class="tile-value">@DisplayFormat.Bp(low.Systolic, low.Diastolic)</span>
+                        <span class="tile-sub">@DisplayFormat.DayTime(low.MeasuredAt)</span>
+                    </div>
+                }
+            </div>
+        </MudPaper>
+
+        @* 2. 추이 차트 *@
+        <div class="native-section">
+            <div class="native-section-header">
+                <span class="native-section-bar"></span>
+                <span class="native-section-title">일별 평균 혈압 (mmHg)</span>
+            </div>
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+                <MudStack Spacing="2">
+                    <BpTrendChart Days="@S.Daily" />
+                    <span class="help-text">하루에 여러 번 쟀으면 그날의 평균입니다. 점을 누르면 그날 값이 위에 나옵니다.</span>
+                    <MudSwitch T="bool" @bind-Value="VM.ShowTable" Color="Color.Primary">표로 보기</MudSwitch>
+                    @if (VM.ShowTable)
+                    {
+                        <MudSimpleTable Dense="true" Hover="false" Bordered="false" Striped="true" Class="daily-table">
+                            <thead>
+                                <tr><th>날짜</th><th class="num">횟수</th><th class="num">수축기</th><th class="num">이완기</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var d in S.Daily.Reverse())
+                                {
+                                    <tr>
+                                        <td>@DisplayFormat.ShortDay(d.Date)</td>
+                                        <td class="num">@d.Count</td>
+                                        <td class="num">@d.Systolic.ToString("0")</td>
+                                        <td class="num">@d.Diastolic.ToString("0")</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </MudSimpleTable>
+                    }
+                </MudStack>
+            </MudPaper>
+        </div>
+
+        @* 3. 아침 · 저녁 *@
+        <div class="native-section">
+            <div class="native-section-header">
+                <span class="native-section-bar"></span>
+                <span class="native-section-title">아침 · 저녁 비교</span>
+            </div>
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+                <div class="tile-grid">
+                    @DayPartTile("아침 평균", S.Morning)
+                    @DayPartTile("저녁 평균", S.Evening)
+                </div>
+                <span class="help-text">시간대에 "아침"·"저녁"을 고른 기록은 그대로 쓰고, 고르지 않은 기록은 측정 시각으로 나눕니다 (아침 4~11시, 저녁 17~23시).</span>
+            </MudPaper>
+        </div>
+
+        @* 4. 단계 분포 *@
+        <div class="native-section">
+            <div class="native-section-header">
+                <span class="native-section-bar"></span>
+                <span class="native-section-title">혈압 단계 분포</span>
+            </div>
+            <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+                <div class="stage-rows">
+                    @foreach (var stage in S.Stages)
+                    {
+                        <div class="stage-row">
+                            <div class="stage-name"><BpStageBadge Stage="@stage.Stage" /></div>
+                            <div class="stage-bar-track">
+                                @if (stage.Count > 0)
+                                {
+                                    <span class="stage-bar" style="width:@BarWidth(stage)"></span>
+                                }
+                            </div>
+                            <span class="stage-count">@(stage.Count)건</span>
+                        </div>
+                    }
+                </div>
+            </MudPaper>
+        </div>
+        </div>
+    }
+
+    <span class="medical-disclaimer">이 앱은 기록용이며 진단을 대신하지 않습니다.</span>
+</MudStack>
+</div>
+
+@code {
+    private RenderFragment DayPartTile(string label, BpAverage? average) => @<div class="tile">
+        <span class="tile-label">@label</span>
+        @if (average is { } a)
+        {
+            <span class="tile-value">@Bp(a.Systolic, a.Diastolic)</span>
+            <span class="tile-sub">@(a.Count)회 측정</span>
+        }
+        else
+        {
+            <span class="tile-value tile-empty">-</span>
+            <span class="tile-sub">기록 없음</span>
+        }
+    </div>;
+}

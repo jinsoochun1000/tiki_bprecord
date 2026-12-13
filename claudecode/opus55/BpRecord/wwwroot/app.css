@@ -19,7 +19,7 @@
     --stage-pre: #f9a825;
     --stage-s1: #ef6c00;
     --stage-s2: #c62828;
-    --tabbar-h: 4.2rem;
+    --appbar-h: 56px;
     color-scheme: light;
 }
 
@@ -70,23 +70,74 @@ button { touch-action: manipulation; font: inherit; }
 .app-shell { min-height: 100vh; display: flex; flex-direction: column; }
 .app-body {
     flex: 1;
-    padding: 0.6rem 0.9rem calc(var(--tabbar-h) + 1rem + env(safe-area-inset-bottom, 0px));
+    padding: 0.6rem 0.9rem calc(1rem + env(safe-area-inset-bottom, 0px));
     max-width: 40rem; width: 100%; margin: 0 auto;
 }
 
-.tabbar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 20;
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px));
-    padding-bottom: env(safe-area-inset-bottom, 0px);
-    background: var(--c-card); border-top: 1px solid var(--c-line);
+/* ------------------------------------------------------------ 상단 앱바 + 햄버거 드로어 (rules_uiux §4.1) */
+.native-appbar {
+    position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20;
+    display: flex; align-items: center; gap: 0.4rem;
+    min-height: var(--appbar-h); padding: 0 0.4rem;
+    background: var(--c-card); border-bottom: 1px solid var(--c-line);
 }
-.tabbar a {
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.15rem;
-    color: var(--c-muted); text-decoration: none; font-size: 0.85rem; font-weight: 600;
+.native-appbar .app-title-block { flex: 1; min-width: 0; }
+
+.app-title-block { display: flex; flex-direction: column; line-height: 1.15; }
+.app-title { font-size: 1.1rem; font-weight: 800; color: var(--c-text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-subtitle { font-size: 0.72rem; font-weight: 600; color: var(--c-muted); letter-spacing: 0.02em; white-space: nowrap; }
+
+.icon-button {
+    display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 48px; height: 48px; border: 0; border-radius: 50%;
+    background: transparent; color: var(--c-text); text-decoration: none;
 }
-.tabbar a svg { width: 1.6rem; height: 1.6rem; }
-.tabbar a.active { color: var(--c-primary); }
+.icon-button:active { background: var(--c-line); }
+
+.mat-icon { width: 24px; height: 24px; flex-shrink: 0; display: block; }
+
+.nav-backdrop {
+    position: fixed; inset: 0; z-index: 30; background: rgba(0,0,0,.45);
+    opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
+}
+.nav-backdrop.open { opacity: 1; visibility: visible; }
+
+.nav-drawer {
+    position: fixed; top: 0; bottom: 0; left: 0; z-index: 31;
+    width: min(20rem, 85vw); overflow-y: auto; overscroll-behavior: contain;
+    padding: calc(0.6rem + env(safe-area-inset-top, 0px)) 0.9rem calc(1rem + env(safe-area-inset-bottom, 0px));
+    background: var(--c-bg); border-right: 1px solid var(--c-line);
+    display: flex; flex-direction: column; gap: 16px;
+    transform: translateX(-100%); transition: transform .22s ease-out;
+}
+.nav-drawer.open { transform: translateX(0); box-shadow: 4px 0 18px rgba(0,0,0,.18); }
+
+.nav-drawer-header {
+    display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+    padding: 0.2rem 0 0.6rem 0.3rem; border-bottom: 1px solid var(--c-line);
+}
+
+.nav-group-section { display: flex; flex-direction: column; gap: 8px; }
+.nav-group-header { display: flex; align-items: center; gap: 8px; padding: 0 4px; }
+.nav-group-bar { width: 3px; height: 14px; border-radius: 2px; background: var(--c-primary); display: inline-block; }
+.nav-group-label { font-size: 0.85rem; font-weight: 700; color: var(--c-muted); }
+.nav-group-items { display: flex; flex-direction: column; gap: 6px; }
+
+/* 독립 카드 셀 버튼: 높이 54px 이상 (Fat-finger 방지) */
+.native-cell-button {
+    display: flex; align-items: center; justify-content: space-between; width: 100%;
+    min-height: 54px; padding: 0.7rem 0.9rem; border-radius: 12px;
+    background: var(--c-card); border: 1px solid var(--c-line);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+    color: var(--c-text); text-decoration: none; text-align: left;
+}
+.native-cell-button:active { border-color: var(--c-primary); }
+.native-cell-button.active { border-color: var(--c-primary); box-shadow: inset 4px 0 0 var(--c-primary); }
+.nav-cell-left { display: flex; align-items: center; gap: 10px; }
+.nav-cell-title { font-size: 1.05rem; font-weight: 700; }
+.nav-cell-icon { color: var(--c-primary); }
+.nav-cell-chevron { color: var(--c-muted); }
+.native-cell-button.active .nav-cell-title { color: var(--c-primary); }
 
 h1.page-title { font-size: 1.35rem; font-weight: 800; margin: 0.2rem 0 0.8rem; }
 h2.section-title { font-size: 1.05rem; font-weight: 800; margin: 1.2rem 0 0.5rem; color: var(--c-muted); }

@@ -1,0 +1,31 @@
+/* rules_uiux.md §2.1 전역 디자인 토큰 */
+:root {
+    /* Pretendard 는 앱에 포함하지 않았으므로 기기 기본 한글 글꼴(Noto Sans KR 등)로 대체된다 */
+    --font-family-base: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Noto Sans KR', sans-serif;
+
+    /* Brand & Semantic Colors */
+    --primary-color: #2563EB;
+    --primary-hover-color: #1D4ED8;
+    --primary-soft-bg: rgba(37, 99, 235, 0.08);
+
+    --secondary-color: #0F172A;
+    --accent-color: #0EA5E9;
+    --success-color: #16A34A;
+    --warning-color: #D97706;
+    --danger-color: #DC2626;
+
+    /* Surface & Border */
+    --surface-bg: #F8FAFC;
+    --card-bg: #FFFFFF;
+    --border-color: #E2E8F0;
+
+    /* Typography Colors (불투명 고대비) */
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+
+    /* Border Radius */
+    --radius-sm: 8px;
+    --radius-md: 12px;
+    --radius-lg: 16px;
+}

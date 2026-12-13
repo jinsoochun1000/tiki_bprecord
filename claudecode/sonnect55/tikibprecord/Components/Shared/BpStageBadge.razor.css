@@ -1,0 +1,18 @@
+.bp-stage-badge {
+    display: inline-flex;
+    align-items: center;
+    min-height: 28px;
+    padding: 2px 10px;
+    border-radius: 999px;
+    border: 1px solid;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* 초록 / 연두 / 노랑 / 주황 / 빨강 */
+.stage-normal { color: #15803D; background-color: #F0FDF4; border-color: #BBF7D0; }
+.stage-elevated { color: #4D7C0F; background-color: #F7FEE7; border-color: #D9F99D; }
+.stage-pre { color: #A16207; background-color: #FEFCE8; border-color: #FDE68A; }
+.stage-1 { color: #C2410C; background-color: #FFF7ED; border-color: #FED7AA; }
+.stage-2 { color: #B91C1C; background-color: #FEF2F2; border-color: #FECACA; }

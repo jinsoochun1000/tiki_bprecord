@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="tikibprecord.Core/tikibprecord.Core.csproj" />
+  <Project Path="tikibprecord.Infrastructure/tikibprecord.Infrastructure.csproj" />
+  <Project Path="tikibprecord.Tests/tikibprecord.Tests.csproj" />
+  <Project Path="tikibprecord/tikibprecord.csproj" />
+</Solution>

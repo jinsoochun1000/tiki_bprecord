@@ -1,0 +1,12 @@
+﻿<ContentPage xmlns:local="clr-namespace:tikibprecord"
+             xmlns:components="clr-namespace:tikibprecord.Components"
+             x:Class="tikibprecord.MainPage"
+             SafeAreaEdges="All">
+
+    <BlazorWebView x:Name="blazorWebView" HostPage="wwwroot/index.html">
+        <BlazorWebView.RootComponents>
+            <RootComponent Selector="#app" ComponentType="{x:Type components:Routes}" />
+        </BlazorWebView.RootComponents>
+    </BlazorWebView>
+
+</ContentPage>

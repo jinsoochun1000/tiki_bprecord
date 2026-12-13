@@ -1,0 +1,28 @@
+.backup-banner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid #FED7AA;
+    border-radius: var(--radius-md);
+    background-color: #FFF7ED;
+    color: #C2410C;
+    text-decoration: none;
+}
+
+.backup-banner-text {
+    flex: 1;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.backup-banner-action {
+    padding: 6px 10px;
+    border-radius: 8px;
+    background-color: #EA580C;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+}

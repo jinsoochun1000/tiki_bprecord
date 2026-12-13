@@ -1,0 +1,58 @@
+@using tikibprecord.Core.Domain.Constants
+@using tikibprecord.Core.Domain.Enums
+
+<MudStack Spacing="3">
+    <div class="native-field-group">
+        <span class="native-field-caption">측정 팔</span>
+        <div class="compact-btn-row">
+            <MudButton Size="Size.Small" Color="Color.Primary"
+                       Variant="@(Arm == MeasureArm.Left ? Variant.Filled : Variant.Outlined)"
+                       OnClick="@(() => SetArmAsync(MeasureArm.Left))">왼팔</MudButton>
+            <MudButton Size="Size.Small" Color="Color.Primary"
+                       Variant="@(Arm == MeasureArm.Right ? Variant.Filled : Variant.Outlined)"
+                       OnClick="@(() => SetArmAsync(MeasureArm.Right))">오른팔</MudButton>
+        </div>
+    </div>
+
+    <div class="native-field-group">
+        <span class="native-field-caption">시간대</span>
+        <div class="compact-btn-row">
+            @foreach (var tag in TimeTags.All)
+            {
+                var t = tag;
+                <MudButton Size="Size.Small" Color="Color.Primary"
+                           Variant="@(TimeTag == t ? Variant.Filled : Variant.Outlined)"
+                           OnClick="@(() => SetTimeTagAsync(t))">@t</MudButton>
+            }
+        </div>
+    </div>
+
+    <div class="native-field-group">
+        <span class="native-field-caption">메모</span>
+        <MudTextField T="string"
+                      Value="@Memo"
+                      ValueChanged="@MemoChanged"
+                      Placeholder="메모 입력 (선택)"
+                      Variant="Variant.Outlined"
+                      Margin="Margin.Dense"
+                      MaxLength="200"
+                      Clearable="true"
+                      Class="native-mud-input" />
+    </div>
+</MudStack>
+
+@code {
+    [Parameter] public MeasureArm? Arm { get; set; }
+    [Parameter] public EventCallback<MeasureArm?> ArmChanged { get; set; }
+
+    [Parameter] public string? TimeTag { get; set; }
+    [Parameter] public EventCallback<string?> TimeTagChanged { get; set; }
+
+    [Parameter] public string? Memo { get; set; }
+    [Parameter] public EventCallback<string?> MemoChanged { get; set; }
+
+    /// <summary>같은 버튼을 다시 누르면 선택 해제</summary>
+    private Task SetArmAsync(MeasureArm arm) => ArmChanged.InvokeAsync(Arm == arm ? null : arm);
+
+    private Task SetTimeTagAsync(string tag) => TimeTagChanged.InvokeAsync(TimeTag == tag ? null : tag);
+}

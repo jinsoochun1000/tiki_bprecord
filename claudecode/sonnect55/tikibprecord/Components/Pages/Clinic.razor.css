@@ -1,0 +1,77 @@
+.clinic-range {
+    margin-top: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.clinic-body.is-loading {
+    opacity: 0.5;
+}
+
+.clinic-section-title {
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin: 0 0 10px;
+}
+
+.clinic-sub-title {
+    font-size: 0.95rem;
+    font-weight: 700;
+    margin: 16px 0 8px;
+}
+
+.clinic-kv {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.clinic-kv th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--mud-palette-text-secondary);
+    white-space: nowrap;
+    padding: 6px 12px 6px 0;
+    width: 1%;
+}
+
+.clinic-kv td {
+    padding: 6px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.clinic-kv tr + tr th,
+.clinic-kv tr + tr td {
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.clinic-stages {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.clinic-stage-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.clinic-stage-count {
+    font-variant-numeric: tabular-nums;
+}
+
+::deep .clinic-table td,
+::deep .clinic-table th {
+    white-space: nowrap;
+    padding: 6px 8px !important;
+}
+
+::deep .clinic-table td.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+::deep .clinic-table td.wrap {
+    white-space: normal;
+    word-break: keep-all;
+}

@@ -1,0 +1,37 @@
+@inherits LayoutComponentBase
+
+<MudThemeProvider Theme="@_theme" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Dense="true" Fixed="true" Color="Color.Inherit" Class="native-appbar">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu"
+                       Color="Color.Inherit"
+                       Edge="Edge.Start"
+                       aria-label="메뉴 열기"
+                       OnClick="@ToggleDrawer" />
+        <span class="appbar-title">TIKI혈압수첩</span>
+        <MudSpacer />
+        <MudIconButton Icon="@Icons.Material.Filled.Home"
+                       Color="Color.Inherit"
+                       Edge="Edge.End"
+                       aria-label="홈"
+                       Href="/" />
+    </MudAppBar>
+
+    <MudDrawer @bind-Open="_drawerOpen"
+               Variant="DrawerVariant.Temporary"
+               Elevation="0"
+               Width="300px"
+               Class="native-drawer">
+        <NavMenu OnCloseDrawer="@CloseDrawer" />
+    </MudDrawer>
+
+    <MudMainContent Class="native-main">
+        <MudContainer MaxWidth="MaxWidth.Small" Class="pa-4">
+            @Body
+        </MudContainer>
+    </MudMainContent>
+</MudLayout>

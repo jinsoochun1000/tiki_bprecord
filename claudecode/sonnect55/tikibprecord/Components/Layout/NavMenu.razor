@@ -1,0 +1,39 @@
+<div class="nav-drawer">
+    <div class="nav-drawer-header">
+        <span class="nav-drawer-title">TIKI혈압수첩</span>
+        <MudIconButton Icon="@Icons.Material.Filled.Close"
+                       Size="Size.Small"
+                       aria-label="메뉴 닫기"
+                       OnClick="@OnCloseDrawer" />
+    </div>
+
+    @foreach (var group in Groups)
+    {
+        <div class="nav-group-section">
+            <div class="nav-group-header">
+                <span class="nav-group-bar"></span>
+                <span class="nav-group-label">@group.Label</span>
+            </div>
+
+            <div class="nav-group-items">
+                @foreach (var item in group.Items)
+                {
+                    <MudButton Href="@item.Href"
+                               Variant="Variant.Outlined"
+                               FullWidth="true"
+                               Ripple="true"
+                               Class="native-cell-button nav-flyout-cell"
+                               OnClick="@OnCloseDrawer">
+                        <span class="nav-cell-left">
+                            <MudIcon Icon="@item.Icon" Size="Size.Small" Color="Color.Primary" />
+                            <span class="nav-cell-title">@item.Title</span>
+                        </span>
+                        <MudIcon Icon="@Icons.Material.Filled.ChevronRight" Size="Size.Small" Class="nav-cell-chevron" />
+                    </MudButton>
+                }
+            </div>
+        </div>
+    }
+
+    <div class="medical-disclaimer">이 앱은 기록용이며 진단을 대신하지 않습니다.</div>
+</div>

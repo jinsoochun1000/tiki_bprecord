@@ -1,0 +1,134 @@
+/* 차트 색 (dataviz 기본 팔레트 1·2번, validate_palette.js 통과: CVD ΔE 26.6, 정상 시각 ΔE 35.2).
+   이완기 주황은 흰 바탕 대비 2.88:1 이라 끝 값 글자 + 아래 표 보기로 보완한다. */
+.trend-chart {
+    --series-sys: #257de0;
+    --series-dia: #f47230;
+    --chart-ink: #191919;
+    --chart-ink-secondary: #666666;
+    --chart-grid: #e7e7e7;
+    --chart-axis: #c2c2c2;
+    --chart-surface: #ffffff;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.trend-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    font-size: 12px;
+    color: var(--chart-ink-secondary);
+}
+
+.legend-item,
+.readout-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+}
+
+.line-key {
+    display: inline-block;
+    width: 16px;
+    height: 2px;
+    border-radius: 1px;
+}
+
+.key-sys { background-color: var(--series-sys); }
+.key-dia { background-color: var(--series-dia); }
+.key-guide { background-color: var(--chart-axis); }
+
+.trend-readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    min-height: 32px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background-color: #f8fafc;
+}
+
+.readout-date {
+    font-size: 13px;
+    color: var(--chart-ink-secondary);
+}
+
+.readout-values {
+    display: inline-flex;
+    gap: 14px;
+    font-size: 13px;
+    color: var(--chart-ink-secondary);
+}
+
+.readout-values strong {
+    font-size: 17px;
+    color: var(--chart-ink);
+}
+
+.trend-svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+    outline: none;
+    touch-action: pan-y;
+}
+
+.trend-svg:focus-visible {
+    outline: 2px solid var(--series-sys);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+.grid {
+    stroke: var(--chart-grid);
+    stroke-width: 1;
+}
+
+.axis,
+.guide,
+.crosshair {
+    stroke: var(--chart-axis);
+    stroke-width: 1;
+}
+
+.tick {
+    font-size: 11px;
+    fill: var(--chart-ink-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.series-line {
+    fill: none;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+
+.line-sys { stroke: var(--series-sys); }
+.line-dia { stroke: var(--series-dia); }
+
+/* 겹치는 점이 구분되도록 바탕색 2px 테두리 */
+.marker {
+    stroke: var(--chart-surface);
+    stroke-width: 2;
+}
+
+.marker-sys { fill: var(--series-sys); }
+.marker-dia { fill: var(--series-dia); }
+
+.end-label {
+    font-size: 12px;
+    font-weight: 700;
+    fill: var(--chart-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.hit {
+    fill: transparent;
+    cursor: pointer;
+}

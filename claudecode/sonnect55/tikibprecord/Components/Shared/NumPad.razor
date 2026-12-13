@@ -1,0 +1,22 @@
+<div class="numpad" role="group" aria-label="숫자 키패드">
+    @foreach (var digit in Digits)
+    {
+        var d = digit;
+        <button type="button" class="numpad-key" @onclick="() => OnDigit.InvokeAsync(d)">@d</button>
+    }
+    <button type="button" class="numpad-key numpad-key-sub" aria-label="지우기" @onclick="OnBackspace">
+        <MudIcon Icon="@Icons.Material.Filled.Backspace" />
+    </button>
+    <button type="button" class="numpad-key" @onclick="() => OnDigit.InvokeAsync(0)">0</button>
+    @if (ShowNext)
+    {
+        <button type="button" class="numpad-key numpad-key-sub" @onclick="OnNext">
+            <span>다음</span>
+            <MudIcon Icon="@Icons.Material.Filled.ArrowForward" Size="Size.Small" />
+        </button>
+    }
+    else
+    {
+        <span aria-hidden="true"></span>
+    }
+</div>

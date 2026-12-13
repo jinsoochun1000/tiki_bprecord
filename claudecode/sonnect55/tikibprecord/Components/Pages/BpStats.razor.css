@@ -1,0 +1,122 @@
+.stats-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    transition: opacity 0.15s;
+}
+
+/* 다시 불러오는 동안 이전 화면을 흐리게 유지 (깜빡임·자리 이동 없음) */
+.stats-body.is-loading {
+    opacity: 0.5;
+}
+
+.empty-text {
+    font-size: 15px;
+    color: var(--text-secondary);
+}
+
+.hero-block {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.hero-value {
+    font-size: 48px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--text-primary);
+}
+
+.tile-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.tile {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tile-label {
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.tile-value {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+}
+
+.tile-empty {
+    color: var(--text-muted);
+}
+
+.tile-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.help-text {
+    display: block;
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.stage-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.stage-row {
+    display: grid;
+    grid-template-columns: 116px 1fr 44px;
+    align-items: center;
+    gap: 8px;
+}
+
+.stage-bar-track {
+    height: 12px;
+}
+
+/* 막대 하나 = 한 계열이라 한 색. 단계 이름·색은 왼쪽 배지가 맡는다 */
+.stage-bar {
+    display: block;
+    height: 12px;
+    min-width: 4px;
+    border-radius: 0 4px 4px 0;
+    background-color: #257de0;
+}
+
+.stage-count {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.daily-table th,
+.daily-table td {
+    white-space: nowrap;
+    padding: 8px 10px !important;
+    font-size: 14px;
+}

@@ -1,0 +1,56 @@
+.glucose-entry-pad {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.glucose-field {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+    min-height: 64px;
+    padding: 4px 12px;
+    border: 2px solid var(--primary-color);
+    border-radius: var(--radius-md);
+    background-color: #EFF6FF;
+    font-family: var(--font-family-base);
+    cursor: pointer;
+}
+
+.glucose-field.has-error {
+    border-color: var(--danger-color);
+}
+
+.glucose-field-caption {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.glucose-field-value {
+    font-size: 40px;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--text-primary);
+    font-variant-numeric: tabular-nums;
+}
+
+.glucose-field-value.is-placeholder {
+    color: #CBD5E1;
+}
+
+.glucose-field-unit {
+    font-size: 13px;
+    color: var(--text-muted);
+}
+
+.glucose-field-error {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 4px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--danger-color);
+}

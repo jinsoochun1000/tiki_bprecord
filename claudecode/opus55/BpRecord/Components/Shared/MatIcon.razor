@@ -1,0 +1,11 @@
+﻿@* Material Filled 플랫 벡터 아이콘 (rules_uiux §1-2). 색은 currentColor 를 따른다. *@
+<svg class="mat-icon @Class" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">
+    <path d="@Icon" />
+</svg>
+
+@code {
+    /// <summary><see cref="Icons.Material.Filled"/> 의 path 값</summary>
+    [Parameter, EditorRequired] public string Icon { get; set; } = "";
+
+    [Parameter] public string? Class { get; set; }
+}

@@ -1,0 +1,94 @@
+@using tikibprecord.Core.Application.Stats
+@using tikibprecord.Services
+
+<div class="trend-chart">
+    @* 범례: 두 선을 색만으로 구분하지 않도록 이름을 함께 쓴다 *@
+    <div class="trend-legend" aria-hidden="true">
+        <span class="legend-item"><span class="line-key key-sys"></span>수축기</span>
+        <span class="legend-item"><span class="line-key key-dia"></span>이완기</span>
+        <span class="legend-item"><span class="line-key key-guide"></span>고혈압 기준 (140 / 90)</span>
+    </div>
+
+    @if (Selected is { } day)
+    {
+        @* 툴팁 대신 차트 위 고정 읽기 칸: 휴대폰에는 마우스 올리기가 없어서 누른 점의 값을 여기에 보여 준다 *@
+        <div class="trend-readout" aria-live="polite">
+            <span class="readout-date">@DisplayFormat.Day(day.Date) · @(day.Count)회 평균</span>
+            <span class="readout-values">
+                <span class="readout-item"><span class="line-key key-sys"></span><strong>@Round(day.Systolic)</strong> 수축기</span>
+                <span class="readout-item"><span class="line-key key-dia"></span><strong>@Round(day.Diastolic)</strong> 이완기</span>
+            </span>
+        </div>
+    }
+
+    <svg class="trend-svg" viewBox="0 0 @Width @Height" role="img" tabindex="0"
+         aria-label="@AriaLabel" @onkeydown="OnKeyDown">
+        @* 가로 눈금선 + 세로축 숫자 *@
+        @foreach (var tick in _yTicks)
+        {
+            var y = Y(tick);
+            <g>
+                <line class="grid" x1="@F(PlotLeft)" x2="@F(PlotRight)" y1="@F(y)" y2="@F(y)" />
+                <text class="tick" x="@F(PlotLeft - 6)" y="@F(y + 4)" text-anchor="end">@tick</text>
+            </g>
+        }
+
+        @* 기준선 140 / 90 *@
+        <line class="guide" x1="@F(PlotLeft)" x2="@F(PlotRight)" y1="@F(Y(ChartScale.SystolicGuide))" y2="@F(Y(ChartScale.SystolicGuide))" />
+        <line class="guide" x1="@F(PlotLeft)" x2="@F(PlotRight)" y1="@F(Y(ChartScale.DiastolicGuide))" y2="@F(Y(ChartScale.DiastolicGuide))" />
+        @if (!_yTicks.Contains(ChartScale.DiastolicGuide))
+        {
+            <g><text class="tick" x="@F(PlotLeft - 6)" y="@F(Y(ChartScale.DiastolicGuide) + 4)" text-anchor="end">@ChartScale.DiastolicGuide</text></g>
+        }
+
+        @* 바닥선 + 날짜 *@
+        <line class="axis" x1="@F(PlotLeft)" x2="@F(PlotRight)" y1="@F(PlotBottom)" y2="@F(PlotBottom)" />
+        @foreach (var i in _xLabels)
+        {
+            var anchor = Days.Count == 1 ? "middle" : i == 0 ? "start" : i == Days.Count - 1 ? "end" : "middle";
+            <g><text class="tick" x="@F(X(i))" y="@F(PlotBottom + 16)" text-anchor="@anchor">@Days[i].Date.ToString("M/d")</text></g>
+        }
+
+        @if (ShowCrosshair && SelectedIndex is { } sel)
+        {
+            <line class="crosshair" x1="@F(X(sel))" x2="@F(X(sel))" y1="@F(PlotTop)" y2="@F(PlotBottom)" />
+        }
+
+        @if (Days.Count > 1)
+        {
+            <path class="series-line line-dia" d="@PathOf(d => d.Diastolic)" />
+            <path class="series-line line-sys" d="@PathOf(d => d.Systolic)" />
+        }
+
+        @for (var i = 0; i < Days.Count; i++)
+        {
+            if (!ShowMarker(i))
+            {
+                continue;
+            }
+            var r = i == SelectedIndex ? 5 : 4;
+            <circle class="marker marker-dia" cx="@F(X(i))" cy="@F(Y(Days[i].Diastolic))" r="@r" />
+            <circle class="marker marker-sys" cx="@F(X(i))" cy="@F(Y(Days[i].Systolic))" r="@r" />
+        }
+
+        @* 끝 값: 마지막 날 평균 (글자는 본문 색, 색은 옆의 선이 맡는다) *@
+        @if (Days.Count > 0)
+        {
+            var (sysY, diaY) = EndLabelYs();
+            var last = Days.Count - 1;
+            <g>
+                <text class="end-label" x="@F(X(last) + 8)" y="@F(sysY + 4)">@Round(Days[last].Systolic)</text>
+                <text class="end-label" x="@F(X(last) + 8)" y="@F(diaY + 4)">@Round(Days[last].Diastolic)</text>
+            </g>
+        }
+
+        @* 누르는 영역: 점 하나당 세로 띠 전체 (선 위를 정확히 누를 필요 없음) *@
+        @for (var i = 0; i < Days.Count; i++)
+        {
+            var index = i;
+            var (x0, x1) = HitBand(i);
+            <rect class="hit" x="@F(x0)" y="@F(PlotTop)" width="@F(x1 - x0)" height="@F(PlotBottom - PlotTop)"
+                  @onclick="() => Select(index)" @onmouseover="() => Select(index)" />
+        }
+    </svg>
+</div>

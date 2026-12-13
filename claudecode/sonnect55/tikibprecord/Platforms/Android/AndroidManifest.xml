@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+          xmlns:tools="http://schemas.android.com/tools">
+    <!--
+        개인 의료정보 보호 (Rules_tikibprecord.md §1)
+        * INTERNET / ACCESS_NETWORK_STATE 권한을 선언하지 않는다.
+          (Debug 빌드는 디버거 연결용으로 빌드 도구가 INTERNET 을 자동 추가한다)
+        * Google Drive 자동 백업과 기기 간 이전을 막는다.
+          - Android 11 이하: allowBackup="false", fullBackupContent="false"
+          - Android 12 이상: dataExtractionRules
+        * 쓰지 않는 권한은 지운다. MAUI Essentials 가 끌어오는 androidx.biometric 이
+          생체 인증 권한을 넣지만, 이 앱은 생체 인증을 쓰지 않는다 (R5 앱 잠금 구현 시 다시 검토).
+    -->
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" tools:node="remove" />
+    <uses-permission android:name="android.permission.USE_FINGERPRINT" tools:node="remove" />
+    <application
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:icon="@mipmap/appicon"
+        android:roundIcon="@mipmap/appicon_round"
+        android:supportsRtl="true"></application>
+</manifest>

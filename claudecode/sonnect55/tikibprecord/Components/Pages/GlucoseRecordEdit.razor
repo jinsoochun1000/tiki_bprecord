@@ -1,0 +1,83 @@
+@page "/glucose/{Id:long}"
+@using System.Globalization
+
+<div class="record-edit-page">
+<MudStack Spacing="3" Class="pb-6">
+    <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+        <div class="workspace-title-row">
+            <div class="workspace-title-block">
+                <h1 class="workspace-title">혈당 기록 수정</h1>
+                @if (!VM.NotFound && VM.MeasuredAt != default)
+                {
+                    <span class="workspace-muted">@DisplayFormat.DayWithYear(VM.MeasuredAt)</span>
+                }
+            </div>
+            <MudButton Href="/records?kind=glucose" Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small"
+                       StartIcon="@Icons.Material.Filled.ArrowBack">목록</MudButton>
+        </div>
+    </MudPaper>
+
+    @if (VM.NotFound)
+    {
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-4">
+            <span class="workspace-muted">기록을 찾을 수 없습니다. 이미 삭제되었을 수 있습니다.</span>
+        </MudPaper>
+    }
+    else if (_loaded)
+    {
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+            <MudGrid Spacing="2">
+                <MudItem xs="6">
+                    <div class="native-field-group">
+                        <span class="native-field-caption">날짜</span>
+                        <MudDatePicker Date="@((DateTime?)VM.MeasuredAt.Date)" DateChanged="@VM.SetDate"
+                                       MaxDate="@VM.Today" PickerVariant="PickerVariant.Dialog"
+                                       DateFormat="yyyy-MM-dd" Culture="@Korean"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Class="native-mud-input" />
+                    </div>
+                </MudItem>
+                <MudItem xs="6">
+                    <div class="native-field-group">
+                        <span class="native-field-caption">시각</span>
+                        <MudTimePicker Time="@((TimeSpan?)VM.MeasuredAt.TimeOfDay)" TimeChanged="@VM.SetTime"
+                                       AmPm="false" PickerVariant="PickerVariant.Dialog" Culture="@Korean"
+                                       Variant="Variant.Outlined" Margin="Margin.Dense"
+                                       Class="native-mud-input" />
+                    </div>
+                </MudItem>
+            </MudGrid>
+        </MudPaper>
+
+        <GlucoseEntryPad Form="@VM.Form" Placeholder="@VM.Placeholder" OnChanged="@(() => { })" />
+
+        <MudPaper Elevation="0" Outlined="true" Class="native-card-box pa-3">
+            <GlucoseOptionalFields @bind-Timing="VM.Timing" @bind-Memo="VM.Memo" />
+        </MudPaper>
+
+        <MudStack Row="true" Spacing="2">
+            <MudButton Variant="Variant.Outlined"
+                       Color="Color.Error"
+                       Size="Size.Medium"
+                       StartIcon="@Icons.Material.Filled.DeleteOutline"
+                       Disabled="@VM.IsBusy"
+                       OnClick="@DeleteAsync">
+                삭제
+            </MudButton>
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       Size="Size.Medium"
+                       Class="flex-grow-1"
+                       StartIcon="@Icons.Material.Filled.Save"
+                       Disabled="@(!VM.CanSave)"
+                       OnClick="@SaveAsync">
+                수정 저장
+            </MudButton>
+        </MudStack>
+    }
+</MudStack>
+</div>
+
+@code {
+    private static readonly CultureInfo Korean = new("ko-KR");
+}
