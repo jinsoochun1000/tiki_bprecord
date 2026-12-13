@@ -333,6 +333,11 @@ h1:focus {
     text-align: center;
 }
 
+.startup-splash {
+    min-height: 100vh;
+    font-weight: 600;
+}
+
 .startup-retry {
     min-height: 48px;
     padding: 10px 20px;
